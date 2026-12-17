@@ -9,6 +9,27 @@ states, low overhead, and predictable coverage across Clancy and Vodka.
 This plan is driven by real Vodka 0.7.7 traffic and logs from the GTA 6 Xbox
 1.0.2.1 title, not by assumptions.
 
+## Architecture Decision: Event First, Audio Hash Fallback
+
+Waveform/fingerprint recognition should not be the primary source for known
+game dialogue. It is inherently reactive: it needs a 1-6 second audio window,
+is sensitive to mix/EQ/overlap, needs confirmation, and cannot display
+dialogue that is absent from the local fingerprint database.
+
+The runtime already receives native speech-line callbacks through the
+`LinePlay` hook. That hook observes mission/context strings, sound pointers,
+and playback parameters at the moment the game schedules or starts a speech
+line. The primary path must therefore become:
+
+1. Hook the game's speech/dialogue trigger and native subtitle presentation.
+2. Extract the line/resource/text key, speaker, duration, and real playback
+   timestamp.
+3. Resolve source text from the title's localization resources and map it to
+   a compact Chinese translation table.
+4. Draw subtitles directly from the event, with no microphone-style guessing.
+5. Keep audio fingerprint matching only as a fallback for uncatalogued or
+   resource-less audio (radio streams, missing event IDs, external audio).
+
 ## Observed Root Causes
 
 1. **Radio lock churn**
@@ -42,7 +63,35 @@ This plan is driven by real Vodka 0.7.7 traffic and logs from the GTA 6 Xbox
 
 ## Upgrade Workstreams
 
-### P0. Lock State Machine and Recognition Stability
+### P0. Game-Triggered Speech and Native Subtitle Pipeline
+
+Status: discovery complete, implementation next
+
+- [ ] Separate enqueue/preload callbacks from actual playback start. The
+  current logs show batches of variants at the same millisecond; `played=1`
+  alone is not proof that a line is audible.
+- [ ] Inspect the `LinePlay` line/description/sound objects and nearby
+  call stacks for native line IDs, subtitle keys, localization hashes,
+  speaker IDs, durations, and a later "start playback" or subtitle event.
+- [ ] Hook the game's subtitle/dialogue presentation path when located so
+  subtitles can be derived from the same event the game uses.
+- [ ] Resolve text keys against title localization data and build an offline
+  compact `speech-lines` SQLite table (`line key -> zh/en`, duration, speaker,
+  source hash).
+- [ ] Feed direct event captions into the existing `CaptionLine` / overlay
+  pipeline with exact start/end timestamps.
+- [ ] Retain waveform matching as fallback only when no event key resolves.
+
+Acceptance:
+
+- A scripted/mission speech trigger displays in the same frame group as the
+  game event (target P95 under 100 ms).
+- No audio-window wait for mapped speech lines.
+- Preload/queue events never cause phantom subtitles.
+- Unmapped events are logged once as coverage gaps instead of being confused
+  with capture failure.
+
+### P0. Audio-Hash Lock State Machine (Fallback Path)
 
 Status: in progress
 
@@ -89,12 +138,13 @@ Status: planned
   - high-confidence Radio fast switch;
   - silence reset and natural track-duration expiry.
 
-### P1. Mission and Story Dialogue Coverage
+### P1. Story Dialogue Coverage Data Pipeline
 
 Status: discovery complete, implementation pending
 
 The current packaged libraries do not contain the tutorial/story lines seen in
-Vodka logs. Future work should proceed in this order:
+Vodka logs. This is the data source for the P0 event-first pipeline. Work
+should proceed in this order:
 
 1. Resolve event keys through title localization resources if an accessible
    context-to-text table exists in the Xbox 1.0.2.1 title package.
