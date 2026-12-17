@@ -39,18 +39,12 @@ below.
   code, binaries, subtitle databases, fingerprints, or game data from
   GTA6Subtitles are bundled in this repository.
 
-- **Veyra-LocalizationPlus**  
-  <https://github.com/liusihang/Veyra-LocalizationPlus>  
+- **Veyra-LocalizationPlus / GameSub subtitle resource package**
+  <https://github.com/liusihang/Veyra-LocalizationPlus/releases>
   External Radio, Music, NPC, and Police subtitle/fingerprint databases.
-  Users obtain these packages separately from the upstream release pages.
-  No subtitle or fingerprint data is redistributed here.
-
-- **Veyra-NRVideo / GameSub resource package**
-  <https://github.com/Likely7/Veyra-NRVideo/releases>
-  External GameSub resource package used for Radio, Music, NPC, and Police
-  subtitle libraries. Users obtain compatible versions separately from the
-  upstream release page. No package files, subtitle databases,
-  fingerprints, or game data are redistributed here.
+  Users obtain compatible versions separately from the upstream release
+  page. No package files, subtitle databases, fingerprints, or game data
+  are redistributed here.
 
 - **audfprint**  
   <https://github.com/dpwe/audfprint>  

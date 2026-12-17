@@ -67,7 +67,7 @@ Police 使用紧凑候选、DCT 模板恢复、Butterworth 滤波和归一化波
 - Windows 10 2004 或更高版本，x64
 - 受支持的游戏版本：Xbox/GDK `1.0.2.1`
 - Clancy 或 VODKA，以及可用的 `mods` 目录
-- 第三方 GTA6Subtitles / GameSub 数据栈，以及按需从 [GameSub 资源包](https://github.com/Likely7/Veyra-NRVideo/releases) 获取的 Radio、Music、NPC、Police 字幕库
+- 第三方 GTA6Subtitles / GameSub 数据栈，以及按需从 [Veyra-LocalizationPlus 字幕资源包](https://github.com/liusihang/Veyra-LocalizationPlus/releases) 获取的 Radio、Music、NPC、Police 字幕库
 - 自行合法获取的游戏本体与音频资源
 - 仅为运行核心功能时不需要 Python；生成地图或下载字体时需要 Python
 
@@ -118,9 +118,9 @@ D:\GTA6_xbox\Clancy-1.9.3\mods
 
 本项目的 Release **不附带** GTA6Subtitles、GameSub、字幕数据库、音频指纹、地图数据库或游戏资源。所需的字幕库请从对应的上游发布页单独获取：
 
-### 推荐字幕包
+### 推荐字幕库来源
 
-- **[GameSub 资源包](https://github.com/Likely7/Veyra-NRVideo/releases)**：从 Releases 页面下载适合当前 GTA6Subtitles / GameSub 版本的资源包，再按发布说明安装 Radio、Music、NPC 与可选的 Police 字幕库。
+- **[Veyra-LocalizationPlus Releases](https://github.com/liusihang/Veyra-LocalizationPlus/releases)**：从发布页下载适合当前 GTA6Subtitles / GameSub 版本的字幕库，再按发布说明安装 Radio、Music、NPC 与可选的 Police 字幕。
 
 请确认字幕包与当前 GTA6Subtitles / GameSub 版本兼容。只安装实际使用的库即可，不需要 Police 库时可以不准备它。
 
@@ -340,6 +340,6 @@ python .\tools\validate_install.py
 
 本项目采用 [GNU GPL-3.0-or-later](LICENSE)。
 
-开发来源、参考项目、第三方许可和未随包分发的内容详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，包括 Clancy/LarpCity、VODKA、VIctory、LARP、GTA6Subtitles/GameSub、[GameSub 资源包（Veyra-NRVideo）](https://github.com/Likely7/Veyra-NRVideo/releases)、Veyra-LocalizationPlus、audfprint、Microsoft ApplicationLoopback 示例、ViceSub 原生资源结构研究、Apple Design Skill、MinHook、miniz 与 nlohmann/json。
+开发来源、参考项目、第三方许可和未随包分发的内容详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，包括 Clancy/LarpCity、VODKA、VIctory、LARP、GTA6Subtitles/GameSub、[Veyra-LocalizationPlus](https://github.com/liusihang/Veyra-LocalizationPlus/releases)、audfprint、Microsoft ApplicationLoopback 示例、ViceSub 原生资源结构研究、Apple Design Skill、MinHook、miniz 与 nlohmann/json。
 
 本项目与 Rockstar Games、Take-Two Interactive 及上述兼容层、字幕库项目不存在隶属或官方背书关系。请自行合法获取游戏和第三方数据，并遵守各自许可。
