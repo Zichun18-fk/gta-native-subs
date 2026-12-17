@@ -70,7 +70,7 @@ milliseconds. The runtime now uses that as the main path:
 
 ### P0. Active Wave Resource Pipeline (Radio / Music / NPC / Police)
 
-Status: implemented, live restart validation pending
+Status: implemented and live-validated on Vodka 0.7.7 (Xbox 1.0.2.1)
 
 - [x] Verify Xbox `1.0.2.1` title image globals for the active wave pool,
       active mask, cursor array, and bank pool.
@@ -90,8 +90,12 @@ Status: implemented, live restart validation pending
 - [x] Live memory probe matched active speech slots to three Police tracks
       (`audio_acffa000_1e753831`, `audio_d8799000_19c6ad77`,
       `audio_16437000_1d3ee87a`).
-- [ ] Restart Vodka with 1.2.0 and verify end-to-end overlay output and log
+- [x] Restart Vodka with 1.2.0 and verify end-to-end overlay output and log
       `Native wave lock` events for Music, Radio, NPC, and Police.
+      Live session PID 19020 recorded 40 `Native wave lock` events
+      (Music 1, Police 14, NPC 11, Radio 4 at audit time), all four overlay
+      channels `0/1/2/3` shown, and exact Music cue alignment
+      (`e51166a6` lock at 205.927 s -> cue 211.93-214.88 s).
 
 Acceptance:
 
@@ -182,6 +186,8 @@ Status: core visual refactor completed
    - compare log lock intervals and screenshots.
 7. Deploy identical `gtasubs.asi`, `gtasubs.ini`, and generated
    `gtasubs-data\wave-map.sqlite` to Clancy and Vodka.
+8. Real Clancy 1.2.0 launch check (deployment hash and host-load smoke already
+   pass; Vodka live launch is verified).
 
 ## Release Gates
 
