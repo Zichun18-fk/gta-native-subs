@@ -2,33 +2,45 @@
 
 ## Product Goal
 
-Make GTA Native Subs feel like a finished, game-native subtitle system:
-stable lock, clean cue timing, zero gratuitous flashes, transparent failure
-states, low overhead, and predictable coverage across Clancy and Vodka.
+Make GTA Native Subs feel like a finished native subtitle system for the four
+supported channels: **Radio, Music, NPC, and Police**.
 
-This plan is driven by real Vodka 0.7.7 traffic and logs from the GTA 6 Xbox
-1.0.2.1 title, not by assumptions.
+The target is stable resource-driven subtitles first, waveform matching as a
+fallback, clean cue timing, no gratuitous flashes, low overhead, and
+predictable behavior on Clancy and Vodka.
 
-## Architecture Decision: Event First, Audio Hash Fallback
+Story/tutorial/mission dialogue localization and extra game localization
+archives are intentionally out of scope. All work below applies only to the
+four supported subtitle databases.
 
-Waveform/fingerprint recognition should not be the primary source for known
-game dialogue. It is inherently reactive: it needs a 1-6 second audio window,
-is sensitive to mix/EQ/overlap, needs confirmation, and cannot display
-dialogue that is absent from the local fingerprint database.
+## Architecture Decision: Active Resource First, Waveform Fallback
 
-The runtime already receives native speech-line callbacks through the
-`LinePlay` hook. That hook observes mission/context strings, sound pointers,
-and playback parameters at the moment the game schedules or starts a speech
-line. The primary path must therefore become:
+Waveform/fingerprint recognition is reactive: it needs a 1-6 second audio
+window, is sensitive to mix/EQ/overlap, needs confirmation, and can lose a lock
+during quiet or low-landmark passages.
 
-1. Hook the game's speech/dialogue trigger and native subtitle presentation.
-2. Extract the line/resource/text key, speaker, duration, and real playback
-   timestamp.
-3. Resolve source text from the title's localization resources and map it to
-   a compact Chinese translation table.
-4. Draw subtitles directly from the event, with no microphone-style guessing.
-5. Keep audio fingerprint matching only as a fallback for uncatalogued or
-   resource-less audio (radio streams, missing event IDs, external audio).
+The game already exposes the playing audio wave resources in process memory:
+
+- active wave pool objects
+- a 1280-slot active mask
+- per-slot total/current sample cursors and sample format
+- bank directory entries and stem program headers
+
+Decoding those slots gives the exact playing resource plus real playback
+milliseconds. The runtime now uses that as the main path:
+
+1. Scan active game wave slots on the native matcher worker.
+2. Decode `speech` (`0xFF020001`) and `stem` (`0xFF250001`) resource keys.
+3. Compute total duration and current position from the game cursor.
+4. Look up `(mode, stream index, stream id, duration)` in a generated compact
+   `wave-map.sqlite` derived from the installed Radio/Music/NPC/Police
+   GameSub databases.
+5. If the resource matches the current lock, refresh its position from the
+   real cursor and hold the lock while the wave slot is active.
+6. If there is exactly one unambiguous active resource for a channel, lock it
+   directly without waiting for fingerprint confirmation.
+7. Keep waveform matching active whenever no unambiguous resource match is
+   available.
 
 ## Observed Root Causes
 
@@ -36,60 +48,58 @@ line. The primary path must therefore become:
    - Radio format `coast=0.8s` was shorter than one missed query interval.
    - Same-track relocks occurred every 1 to 3 seconds during normal playback.
    - Short 3 to 10 second station segments were vulnerable to 2-confirm delay.
-   - Long talk segments such as `Weazel News` lost lock during low-landmark
-     stretches, causing 20 to 30 second subtitle holes.
+   - Long talk segments could lose lock during low-landmark stretches.
 
 2. **Music gap flashes and missing lines**
    - Vocal tracks returned the song title whenever no lyric cue was active.
    - The title appeared in inter-line and instrumental gaps.
-   - Music lock expired during low-landmark intervals, dropping several
-     consecutive lyric cues before re-locking.
-   - Some music tracks in the supplied LocalizationPlus database are genuinely
-     sparse, especially instrumental songs.
+   - Music lock expired during low-landmark intervals and dropped lyric cues.
 
-3. **Mission/story dialogue coverage**
-   - Events such as `FT_UP_MMRENT*`, `MTL_AMBUL*`, `IE_DUIT*`,
-     `IE_STVEH*`, and `IE_UFOS*` arrive through the hooked speech-line callback.
-   - These keys do not exist in any packaged Radio, Music, NPC, or Police
-     subtitle database, so hook mapping intentionally returns no match.
-   - This is a data-coverage gap, not an overlay or audio-capture failure.
+3. **NPC and Police resource latency**
+   - Waveform matching can detect a speech clip only after enough of the
+     window has played.
+   - Speech-bank resources already carry `stream_index`, stream id, and exact
+     cursor duration, so resource lookup can display without that wait.
 
 4. **Overlay and capture**
-   - The layered GDI+ overlay was verified above the running Vodka game and
-     captured in live screenshots.
-   - Auto loopback currently falls back to the default device after only
-     3 seconds without signal, which includes long loading screens and loses
-     process isolation under Vodka.
+   - The layered GDI+ overlay is verified above the running Vodka game.
+   - Auto loopback falls back to the default device after 3 seconds without
+     signal, which includes loading screens and loses process isolation.
 
 ## Upgrade Workstreams
 
-### P0. Game-Triggered Speech and Native Subtitle Pipeline
+### P0. Active Wave Resource Pipeline (Radio / Music / NPC / Police)
 
-Status: discovery complete, implementation next
+Status: implemented, live restart validation pending
 
-- [ ] Separate enqueue/preload callbacks from actual playback start. The
-  current logs show batches of variants at the same millisecond; `played=1`
-  alone is not proof that a line is audible.
-- [ ] Inspect the `LinePlay` line/description/sound objects and nearby
-  call stacks for native line IDs, subtitle keys, localization hashes,
-  speaker IDs, durations, and a later "start playback" or subtitle event.
-- [ ] Hook the game's subtitle/dialogue presentation path when located so
-  subtitles can be derived from the same event the game uses.
-- [ ] Resolve text keys against title localization data and build an offline
-  compact `speech-lines` SQLite table (`line key -> zh/en`, duration, speaker,
-  source hash).
-- [ ] Feed direct event captions into the existing `CaptionLine` / overlay
-  pipeline with exact start/end timestamps.
-- [ ] Retain waveform matching as fallback only when no event key resolves.
+- [x] Verify Xbox `1.0.2.1` title image globals for the active wave pool,
+      active mask, cursor array, and bank pool.
+- [x] Verify cursor semantics: `field0 = total samples`,
+      `field1 = current samples`; duration/position match GameSub timelines.
+- [x] Decode speech-bank resources (`0xFF020001`) to
+      `(stream index, stream id, duration)`.
+- [x] Decode stem-bank resources (`0xFF250001`) to
+      `(stream id, duration)`.
+- [x] Build `tools/build_wave_map.py` and `wave-map.sqlite` (about 64 MB)
+      with integer track IDs and exact-duration lookup.
+- [x] Integrate `WaveAudioTracker` into `NativeMatchEngine`: direct cursor
+      position refresh, conservative direct lock, waveform suppression while
+      a resource lock is active, waveform fallback otherwise.
+- [x] Live memory probe matched active stem slots to Music tracks
+      (`bebef7a5`, `cc692393`, etc.) with millisecond duration agreement.
+- [x] Live memory probe matched active speech slots to three Police tracks
+      (`audio_acffa000_1e753831`, `audio_d8799000_19c6ad77`,
+      `audio_16437000_1d3ee87a`).
+- [ ] Restart Vodka with 1.2.0 and verify end-to-end overlay output and log
+      `Native wave lock` events for Music, Radio, NPC, and Police.
 
 Acceptance:
 
-- A scripted/mission speech trigger displays in the same frame group as the
-  game event (target P95 under 100 ms).
-- No audio-window wait for mapped speech lines.
-- Preload/queue events never cause phantom subtitles.
-- Unmapped events are logged once as coverage gaps instead of being confused
-  with capture failure.
+- A mapped Radio/Music track stays displayed through low-landmark passages
+  and follows the game's stream cursor within 100 ms.
+- A mapped NPC/Police speech clip appears from the active speech bank without
+  waiting for waveform confirmation.
+- Ambiguous or unmapped resources fall back to the existing waveform matcher.
 
 ### P0. Audio-Hash Lock State Machine (Fallback Path)
 
@@ -112,7 +122,7 @@ Acceptance:
 
 ### P1. Music Subtitle Semantics and Lyrics Continuity
 
-Status: completed in code, live soak pending
+Status: implemented in code, live soak pending
 
 - [x] Hide vocal subtitles during lyric gaps longer than 280 ms.
 - [x] Hold the previous lyric across micro-gaps to avoid flicker.
@@ -120,51 +130,30 @@ Status: completed in code, live soak pending
 - [x] Keep song metadata as an optional overline when channel labels are on.
 - [x] Increase Music coast to 10 seconds to bridge missing matcher windows.
 - [ ] Measure per-track missing-cue ratio and document database coverage.
-- [ ] Add a diagnostics report that distinguishes "no cue" from "no lock".
+- [ ] Add a diagnostics report distinguishing "no cue" from "no lock".
 
-### P1. Recognition Quality Tuning
+### P1. Four-Channel Coverage Diagnostics
 
 Status: planned
 
-- Add optional trace counters:
-  - query attempts, accepted matches, continuation rescues, lock expiry;
-  - votes, runner-up margin, age, predicted-vs-matched position error;
-  - capture RMS/peak and process-vs-default loopback source.
-- Tune Radio/NPC thresholds from live traces, not synthetic-only fixtures.
-- Keep Police waveform verification strict to protect against false positives.
-- Add regression tests for:
-  - continuation match acceptance;
-  - position-jump rejection;
-  - high-confidence Radio fast switch;
-  - silence reset and natural track-duration expiry.
+For mapped resource keys only, distinguish:
 
-### P1. Story Dialogue Coverage Data Pipeline
+- resource playing with a subtitle cue
+- resource playing with no cue at the current offset
+- resource not present in the installed GameSub database
+- resource ambiguous in the wave map and therefore left to waveform fallback
 
-Status: discovery complete, implementation pending
-
-The current packaged libraries do not contain the tutorial/story lines seen in
-Vodka logs. This is the data source for the P0 event-first pipeline. Work
-should proceed in this order:
-
-1. Resolve event keys through title localization resources if an accessible
-   context-to-text table exists in the Xbox 1.0.2.1 title package.
-2. Hook the game's own subtitle presentation path to capture resolved text
-   and timing directly, then translate via local localization tables.
-3. Only if neither source is available, create an offline pipeline that
-   records event keys + audio, runs offline ASR/alignment, and writes a compact
-   verified `event-map` overlay. Runtime ASR remains out of scope.
-
-Do not silently invent missing dialogue. Unmatched events must be logged as
-coverage gaps and shown clearly in diagnostics.
+Do not add story localization extraction or extra game localization archives.
 
 ### P1. Capture Robustness
 
 Status: planned
 
-- Increase Auto-mode silence grace from 3 seconds to cover game loading.
-- Prefer process-tree loopback so desktop/browser audio cannot pollute matches.
-- If Auto falls back to the default device, restart a process probe when the
-  game world becomes active and switch back once signal is proven.
+- Increase Auto-mode silence grace from 3 seconds to cover loading screens.
+- Prefer process-tree loopback so desktop/browser audio cannot pollute
+  matches.
+- Restart a process probe when the game world becomes active and switch back
+  once signal is proven.
 - Expose loopback mode and captured peak in settings status.
 
 ### P2. Overlay and Settings Polish
@@ -185,18 +174,22 @@ Status: core visual refactor completed
 2. `.\tests\run_all.ps1`
 3. `.\tools\verify_ui.ps1`
 4. `python .\tools\validate_install.py`
-5. Live Vodka soak:
+5. `python .\tools\build_wave_map.py`
+6. Live Vodka soak:
    - 10 minutes Radio;
    - 10 minutes Music;
    - 5 minutes NPC/Police;
    - compare log lock intervals and screenshots.
-6. Deploy identical `gtasubs.asi` and `gtasubs.ini` to Clancy and Vodka.
+7. Deploy identical `gtasubs.asi`, `gtasubs.ini`, and generated
+   `gtasubs-data\wave-map.sqlite` to Clancy and Vodka.
 
 ## Release Gates
 
 - No unexpected same-track re-lock gaps over 500 ms in Radio.
 - No song-title flash in vocal lyric gaps.
 - No missing in-database lyric cue caused by lock expiry.
+- Wave resource locks produce exact cursor positions and never false-lock
+  ambiguous resources.
 - Overlay show/hide events logged and visually verified on Vodka.
 - All native, UI, and install validation tests pass.
 - Deployment hashes match for both host directories.

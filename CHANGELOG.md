@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.2.0] - 2026-12-17
+
+### Added
+
+- Native active-wave resource tracker (`WaveAudioTracker`) for the Xbox
+  `1.0.2.1` title image. It reads the game's active wave pool, decodes speech
+  and stem bank metadata, and follows the real stream cursor and duration.
+- `tools/build_wave_map.py` builds `wave-map.sqlite` from the local Radio,
+  Music, NPC, and Police GameSub databases using
+  `(mode, stream index, stream id, duration)` lookup keys.
+- Direct playback position refresh for an already locked track: when a wave
+  slot matches the current Radio/Music/NPC/Police lock, subtitles follow the
+  game's stream cursor instead of waiting for fresh fingerprint evidence.
+- Conservative direct locking when exactly one unambiguous active resource is
+  present; ambiguous or multi-source playback falls back to waveform matching.
+- `deploy.ps1` now deploys `gtasubs-data\wave-map.sqlite` as well.
+
+### Fixed
+
+- Radio, Music, NPC, and Police subtitle gaps caused by quiet or
+  low-landmark sections after a valid lock.
+- Music lyric gaps and song-title flashes are further protected by continuous
+  resource-cursor position refreshes.
+- Police and NPC clips whose resource is present in the installed libraries
+  can display immediately from the active speech bank, before waveform
+  confirmation completes.
+
+### Scope
+
+- Supported subtitle channels are Radio, Music, NPC, and Police only.
+  Story/tutorial/mission dialogue and extra game localization archives are
+  intentionally out of scope.
+
 ## [1.1.2] - 2026-12-17
 
 ### Added

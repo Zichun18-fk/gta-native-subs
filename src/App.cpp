@@ -209,6 +209,7 @@ int RunApplication(HMODULE module) {
         Logger::Instance().Error("Config load failed: " + WideToUtf8(configError));
         config = {};
     }
+    config.dataDirectory = dataDirectory;
     Logger::Instance().Info("Config loaded: " + WideToUtf8(configPath.wstring()) + " demo=" +
                             (config.overlay.demoMode ? "true" : "false") + " sources=" +
                             std::to_string(config.sources.Count()));
@@ -297,6 +298,7 @@ int RunApplication(HMODULE module) {
                 const bool sourcesChanged = !SameSources(config.sources, next.sources);
                 const bool hooksChanged = config.speechHooksEnabled != next.speechHooksEnabled;
                 config = next;
+                config.dataDirectory = dataDirectory;
                 overlay.SetConfig(config.overlay);
 
                 if (hooksChanged && !config.overlay.demoMode) {

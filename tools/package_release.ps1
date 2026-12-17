@@ -45,6 +45,11 @@ $docs = Join-Path $stage 'docs'
 New-Item -ItemType Directory -Force -Path $docs | Out-Null
 Copy-Item -LiteralPath (Join-Path $root 'docs\GOTY_UPGRADE_PLAN.md') -Destination (Join-Path $docs 'GOTY_UPGRADE_PLAN.md') -Force
 
+$tools = Join-Path $stage 'tools'
+New-Item -ItemType Directory -Force -Path $tools | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'tools\build_wave_map.py') -Destination (Join-Path $tools 'build_wave_map.py') -Force
+Copy-Item -LiteralPath (Join-Path $root 'tools\build_event_map.py') -Destination (Join-Path $tools 'build_event_map.py') -Force
+
 $zip = Join-Path $releaseRoot "gtasubs-native-subs-$Version-win64.zip"
 if (Test-Path -LiteralPath $zip) {
     Remove-Item -LiteralPath $zip -Force

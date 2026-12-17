@@ -2,6 +2,7 @@
 
 #include "Common.h"
 #include "Logger.h"
+#include "WaveAudioTracker.h"
 #include "native/CompactMatcher.h"
 #include "native/GameSubCompat.h"
 #include "native/PoliceNativeMatcher.h"
@@ -10,7 +11,9 @@
 #include <winsqlite/winsqlite3.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <cstdint>
@@ -45,6 +48,20 @@ Channel ParseChannel(const std::string& id) {
         return Channel::Police;
     }
     return Channel::Npc;
+}
+
+const char* ChannelKey(Channel channel) {
+    switch (channel) {
+        case Channel::Radio:
+            return "radio";
+        case Channel::Music:
+            return "music";
+        case Channel::Police:
+            return "police";
+        case Channel::Npc:
+        default:
+            return "npc";
+    }
 }
 
 std::string ReadSubtitlePath(const Json& row, const std::filesystem::path& engineRoot,
@@ -88,6 +105,7 @@ struct NativeMatchEngine::Impl {
         double lockedStamp = 0.0;
         double lockedExpires = 0.0;
         double lockedDuration = 0.0;
+        double waveHoldUntil = 0.0;
         int lockedVotes = 0;
         double lockedConfidence = 0.0;
 
@@ -101,6 +119,7 @@ struct NativeMatchEngine::Impl {
 
     std::filesystem::path engineRoot;
     native::GameSubCompat compat;
+    WaveAudioTracker wave;
     std::vector<std::unique_ptr<SourceState>> sources;
     double offsetSeconds = 0.0;
 
@@ -108,6 +127,8 @@ struct NativeMatchEngine::Impl {
     std::atomic<bool> stopRequested{false};
     bool traceEnabled = false;
     int64_t lastTraceUs = 0;
+    int64_t lastWavePollUs = 0;
+    std::array<bool, static_cast<size_t>(Channel::Count)> lastWaveActive{};
     std::thread worker;
 
     mutable std::mutex audioMutex;
@@ -335,17 +356,165 @@ struct NativeMatchEngine::Impl {
             LoadCues(source);
         }
         if (changedTrack) {
-            const char* channel = source.channel == Channel::Radio
-                                      ? "radio"
-                                      : source.channel == Channel::Music
-                                            ? "music"
-                                            : source.channel == Channel::Police ? "police" : "npc";
             Logger::Instance().Info(
-                std::string("Native lock channel=") + channel + " audio_id=" + match.audioId +
+                std::string("Native lock channel=") + ChannelKey(source.channel) +
+                " audio_id=" + match.audioId +
                 (previousId.empty() ? "" : " previous=" + previousId) + " offset=" +
                 std::to_string(match.offsetSeconds) + " votes=" +
                 std::to_string(match.matchedHashCount));
         }
+    }
+
+    bool RefreshWaveLock(SourceState& source, const std::string& audioId, double position,
+                         double duration, double nowSeconds, uint32_t slot) {
+        if (audioId.empty()) {
+            return false;
+        }
+        const bool wasLocked = source.locked;
+        const std::string previousId = source.lockedId;
+        if (source.loadedTrackId != audioId) {
+            source.lockedId = audioId;
+            const bool hasCues = LoadCues(source);
+            const bool hasTrack =
+                source.loadedTrackId == audioId &&
+                (source.channel == Channel::Music || hasCues);
+            if (!hasTrack) {
+                source.lockedId = previousId;
+                source.loadedTrackId.clear();
+                if (wasLocked && !previousId.empty()) {
+                    LoadCues(source);
+                }
+                return false;
+            }
+        }
+        const bool changed = !wasLocked || previousId != audioId;
+        source.locked = true;
+        source.lockedId = audioId;
+        source.lockedPosition = std::clamp(position, 0.0, duration);
+        source.lockedStamp = nowSeconds;
+        source.lockedExpires = nowSeconds + 1.25;
+        source.lockedDuration = duration;
+        source.waveHoldUntil = nowSeconds + 1.0;
+        source.lockedVotes = 0;
+        source.lockedConfidence = 1.0;
+        source.candidateHits = 0;
+        if (changed) {
+            Logger::Instance().Info(
+                std::string("Native wave lock channel=") + ChannelKey(source.channel) +
+                " audio_id=" + audioId +
+                (previousId.empty() ? "" : " previous=" + previousId) + " offset=" +
+                std::to_string(source.lockedPosition) + " duration=" +
+                std::to_string(duration) + " slot=" + std::to_string(slot));
+        }
+        return true;
+    }
+
+    std::array<bool, static_cast<size_t>(Channel::Count)> ApplyWave(int64_t nowUs) {
+        std::array<bool, static_cast<size_t>(Channel::Count)> active{};
+        const auto observations = wave.Poll();
+        if (observations.empty()) {
+            return active;
+        }
+        std::array<std::vector<const WaveSlotObservation*>,
+                   static_cast<size_t>(Channel::Count)>
+            byChannel;
+        for (const auto& observation : observations) {
+            std::array<bool, static_cast<size_t>(Channel::Count)> present{};
+            for (const auto& candidate : observation.candidates) {
+                present[static_cast<size_t>(candidate.channel)] = true;
+            }
+            for (size_t index = 0; index < present.size(); ++index) {
+                if (present[index]) {
+                    byChannel[index].push_back(&observation);
+                }
+            }
+        }
+        const double nowSeconds = static_cast<double>(nowUs) / 1'000'000.0;
+        for (auto& sourcePtr : sources) {
+            SourceState& source = *sourcePtr;
+            const auto& slots = byChannel[static_cast<size_t>(source.channel)];
+            if (slots.empty()) {
+                continue;
+            }
+
+            const WaveSlotObservation* best = nullptr;
+            std::string bestId;
+            double expected = source.lockedPosition + (nowSeconds - source.lockedStamp);
+            double bestError = 1e9;
+            if (source.locked) {
+                for (const WaveSlotObservation* observation : slots) {
+                    for (const auto& candidate : observation->candidates) {
+                        if (candidate.channel != source.channel ||
+                            candidate.audioId != source.lockedId) {
+                            continue;
+                        }
+                        const double error =
+                            std::abs(observation->positionSeconds - expected);
+                        if (best == nullptr || error < bestError) {
+                            best = observation;
+                            bestId = candidate.audioId;
+                            bestError = error;
+                        }
+                    }
+                }
+            }
+            if (best != nullptr) {
+                if (RefreshWaveLock(source, bestId, best->positionSeconds,
+                                    best->durationSeconds, nowSeconds, best->slot)) {
+                    active[static_cast<size_t>(source.channel)] = true;
+                    continue;
+                }
+            }
+            if (source.locked && nowSeconds < source.waveHoldUntil) {
+                continue;
+            }
+
+            std::vector<std::pair<std::string, const WaveSlotObservation*>> unique;
+            for (const WaveSlotObservation* observation : slots) {
+                const WaveCandidate* only = nullptr;
+                bool ambiguous = false;
+                for (const auto& candidate : observation->candidates) {
+                    if (only == nullptr) {
+                        only = &candidate;
+                    } else if (only->channel != candidate.channel ||
+                               only->audioId != candidate.audioId) {
+                        ambiguous = true;
+                        break;
+                    }
+                }
+                if (only == nullptr || ambiguous || only->channel != source.channel) {
+                    continue;
+                }
+                bool duplicate = false;
+                for (const auto& existing : unique) {
+                    if (existing.first == only->audioId) {
+                        duplicate = true;
+                        break;
+                    }
+                }
+                if (!duplicate) {
+                    unique.emplace_back(only->audioId, observation);
+                }
+            }
+            if (unique.size() == 1 &&
+                RefreshWaveLock(source, unique.front().first,
+                                unique.front().second->positionSeconds,
+                                unique.front().second->durationSeconds, nowSeconds,
+                                unique.front().second->slot)) {
+                active[static_cast<size_t>(source.channel)] = true;
+            }
+        }
+        return active;
+    }
+
+    const std::array<bool, static_cast<size_t>(Channel::Count)>& PollWave(
+        int64_t nowUs) {
+        if (lastWavePollUs == 0 || nowUs - lastWavePollUs >= 40'000 ||
+            nowUs < lastWavePollUs) {
+            lastWaveActive = ApplyWave(nowUs);
+            lastWavePollUs = nowUs;
+        }
+        return lastWaveActive;
     }
 
     void ResetTracker(SourceState& source) {
@@ -491,6 +660,7 @@ struct NativeMatchEngine::Impl {
     void Process(const std::vector<float>& samples, int64_t endUs) {
         CaptionSnapshot nextSnapshot;
         const double nowSeconds = static_cast<double>(endUs) / 1'000'000.0;
+        const auto& waveActive = PollWave(endUs);
         double blockLevelDb = -100.0;
         if (!samples.empty()) {
             const size_t count = std::min(samples.size(), static_cast<size_t>(3859));
@@ -505,9 +675,8 @@ struct NativeMatchEngine::Impl {
             SourceState& source = *sourcePtr;
             const size_t warmupSamples =
                 static_cast<size_t>(std::ceil(source.config.warmup * source.config.rate));
-            if (samples.size() < warmupSamples) {
-                continue;
-            }
+            const bool waveChannel = waveActive[static_cast<size_t>(source.channel)];
+            if (!waveChannel && samples.size() >= warmupSamples) {
 
             const size_t energyCount = std::min(
                 samples.size(),
@@ -586,6 +755,7 @@ struct NativeMatchEngine::Impl {
                     UpdateTracker(source, match, false, nowSeconds);
                 }
             }
+            }
 
             if (auto line = BuildLine(source, endUs)) {
                 nextSnapshot.At(source.channel) = std::move(*line);
@@ -609,22 +779,41 @@ struct NativeMatchEngine::Impl {
         }
     }
 
+    void ProcessWaveOnly(int64_t nowUs) {
+        PollWave(nowUs);
+        CaptionSnapshot nextSnapshot;
+        for (auto& sourcePtr : sources) {
+            if (auto line = BuildLine(*sourcePtr, nowUs)) {
+                nextSnapshot.At(sourcePtr->channel) = std::move(*line);
+            }
+        }
+        std::scoped_lock lock(snapshotMutex);
+        snapshot = std::move(nextSnapshot);
+    }
+
     void WorkerLoop() {
         uint64_t processed = 0;
         std::unique_lock lock(audioMutex);
         while (!stopRequested.load(std::memory_order_relaxed)) {
-            audioReady.wait(lock, [&] {
-                return stopRequested.load(std::memory_order_relaxed) || latestSequence != processed;
+            audioReady.wait_for(lock, std::chrono::milliseconds(50), [&] {
+                return stopRequested.load(std::memory_order_relaxed) ||
+                       latestSequence != processed;
             });
             if (stopRequested.load(std::memory_order_relaxed)) {
                 break;
             }
-            processed = latestSequence;
-            const std::vector<float> samples(history.begin(), history.end());
-            const int64_t endUs = latestEndUs;
-            lock.unlock();
-            Process(samples, endUs);
-            lock.lock();
+            if (latestSequence != processed) {
+                processed = latestSequence;
+                const std::vector<float> samples(history.begin(), history.end());
+                const int64_t endUs = latestEndUs;
+                lock.unlock();
+                Process(samples, endUs);
+                lock.lock();
+            } else {
+                lock.unlock();
+                ProcessWaveOnly(NowMicroseconds());
+                lock.lock();
+            }
         }
     }
 };
@@ -645,6 +834,8 @@ bool NativeMatchEngine::Start(const std::filesystem::path& engineRoot, const Con
     impl_->latestSequence = 0;
     impl_->latestEndUs = 0;
     impl_->stopRequested.store(false, std::memory_order_relaxed);
+    impl_->lastWavePollUs = 0;
+    impl_->lastWaveActive = {};
     wchar_t trace[16]{};
     const DWORD traceLength =
         GetEnvironmentVariableW(L"GTASUBS_NATIVE_TRACE", trace, static_cast<DWORD>(std::size(trace)));
@@ -655,6 +846,18 @@ bool NativeMatchEngine::Start(const std::filesystem::path& engineRoot, const Con
     if (!impl_->LoadSources(config, error)) {
         impl_->SetStatus("Native: load failed");
         return false;
+    }
+    if (!config.dataDirectory.empty()) {
+        std::wstring waveError;
+        const std::filesystem::path wavePath =
+            config.dataDirectory / "wave-map.sqlite";
+        if (impl_->wave.Load(wavePath, waveError)) {
+            Logger::Instance().Info("Native wave map loaded: " +
+                                    WideToUtf8(wavePath.wstring()));
+        } else {
+            Logger::Instance().Warn("Native wave map unavailable: " +
+                                    WideToUtf8(waveError));
+        }
     }
     impl_->running.store(true, std::memory_order_relaxed);
     impl_->SetStatus("Native: ready (" + std::to_string(impl_->sources.size()) + " sources)");
@@ -674,6 +877,7 @@ void NativeMatchEngine::Shutdown() {
     if (impl_->worker.joinable()) {
         impl_->worker.join();
     }
+    impl_->wave.Shutdown();
     for (auto& source : impl_->sources) {
         if (source->subtitleDb != nullptr) {
             sqlite3_close(source->subtitleDb);

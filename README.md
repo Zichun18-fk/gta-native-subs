@@ -8,6 +8,9 @@ stack.
 - Native x64 `gtasubs.asi`, loaded by Clancy or Vodka from `mods\`
 - Native C++ audio-hash matching for Radio, Music, and NPC compact landmark libraries
 - Native C++ Police candidate retrieval, DCT template decode, waveform verification, and identity mapping
+- Native active-wave resource lookup for Radio, Music, NPC, and Police
+  (`wave-map.sqlite`), with exact stream cursor positions when a generated map
+  is installed and waveform matching retained as the fallback
 - No ASR or speech recognition at runtime
 - WASAPI process loopback restricted to the host process (`clancy.exe` or `vodka.exe`), with automatic default-device fallback after 3 seconds of digital silence
 - Radio, Music, NPC, and Police independent tracking and source selection
@@ -18,7 +21,7 @@ stack.
 - `Ctrl+F6` toggles captions and `Ctrl+F7` toggles the settings window
 - Applying settings updates the overlay immediately and persists to `gtasubs.ini`
 - Xbox 1.0.2.1 speech-event hook supports Clancy `clancy-image-*` and Vodka/LARP `larp-image-*` title images, with runtime signature verification
-- SQLite event map for direct resource-name to subtitle-track lookup
+- SQLite event map and optional active-wave map for direct resource to subtitle-track lookup
 - No D3D12 swapchain hook
 
 Do not run the standalone `AIGitSubs.exe` and `gtasubs.asi` at the same time.
@@ -33,10 +36,19 @@ clancy.exe / vodka.exe audio
   -> WASAPI loopback (11.025 kHz mono f32)
   -> C++ STFT / landmark fingerprints
   -> mmap compact postings + game-sub compatibility DLL
-  -> tracker and SQLite subtitle lookup
+  -> waveform tracker fallback + active game-wave resource cursor lookup
+  -> SQLite subtitle lookup
   -> shared GDI+ per-pixel-alpha cinematic subtitle renderer
   -> game overlay + live settings preview
 ```
+
+The active-wave path scans the game's own playing wave slots, decodes the
+stream resource and total/current sample cursor, and maps
+`(mode, stream index, stream id, duration)` to a track in the installed Radio,
+Music, NPC, or Police database. When the map matches the waveform lock it keeps
+the position exact through quiet passages; when there is one unambiguous active
+resource it can lock without waiting for an audio window. Waveform matching
+remains active whenever no unambiguous resource match is available.
 
 Police additionally uses mmap track/template files, miniz decompression,
 orthogonal IDCT reference reconstruction, Butterworth filtering and normalized
@@ -95,6 +107,17 @@ D:\GTA6_xbox\Vodka-0.7.7\mods\gtasubs.ini
    packages separately. They are not included in this release.
 5. If automatic engine discovery does not find your install, set `engineRoot`
    in `gtasubs.ini` to the folder containing `GameSub`.
+6. Optional but recommended: generate the active-wave resource map from your
+   installed GameSub databases with the bundled script:
+
+```powershell
+python .\tools\build_wave_map.py `
+  --engine-root 'D:\GTA6_xbox\GTA6Subtitles-0.3.0' `
+  --output '<your mods folder>\gtasubs-data\wave-map.sqlite'
+```
+
+   If `python` is not on `PATH`, use
+   `D:\GTA6_xbox\GTA6Subtitles-0.3.0\GameSub\runtime\python.exe`.
 
 You need at least one installed subtitle library. Radio, Music, NPC, and
 Police remain separate optional sources. Story/tutorial dialogue coverage
@@ -110,6 +133,7 @@ The deploy script also installs:
 
 ```text
 mods\gtasubs-data\event-map.sqlite
+mods\gtasubs-data\wave-map.sqlite
 ```
 
 Generate or refresh the event map with:
@@ -117,6 +141,17 @@ Generate or refresh the event map with:
 ```powershell
 python .\tools\build_event_map.py
 ```
+
+Generate or refresh the active-wave resource map from your installed GameSub
+databases with:
+
+```powershell
+python .\tools\build_wave_map.py
+```
+
+`wave-map.sqlite` contains only resource keys and subtitle-track identifiers
+derived from your local GameSub installation; it is not included in the GitHub
+release archive.
 
 ## Smoke Tests
 

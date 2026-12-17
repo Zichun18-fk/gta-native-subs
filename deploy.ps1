@@ -22,5 +22,11 @@ if (Test-Path -LiteralPath $eventMap) {
     New-Item -ItemType Directory -Force -Path $dataDirectory | Out-Null
     Copy-Item -LiteralPath $eventMap -Destination (Join-Path $dataDirectory 'event-map.sqlite') -Force
 }
+$waveMap = Join-Path $dist 'gtasubs-data\wave-map.sqlite'
+if (Test-Path -LiteralPath $waveMap) {
+    $dataDirectory = Join-Path $ModsDirectory 'gtasubs-data'
+    New-Item -ItemType Directory -Force -Path $dataDirectory | Out-Null
+    Copy-Item -LiteralPath $waveMap -Destination (Join-Path $dataDirectory 'wave-map.sqlite') -Force
+}
 Write-Host "Deployed to $ModsDirectory"
 

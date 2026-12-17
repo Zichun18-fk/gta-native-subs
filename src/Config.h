@@ -35,6 +35,7 @@ struct OverlayConfig {
 
 struct Config {
     std::wstring engineRoot;
+    std::filesystem::path dataDirectory;
     SourceConfig sources;
     OverlayConfig overlay;
     int offsetMs = 0;

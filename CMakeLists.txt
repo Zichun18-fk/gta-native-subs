@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(GTA6NativeSubs VERSION 1.1.2 LANGUAGES C CXX)
+project(GTA6NativeSubs VERSION 1.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,6 +20,7 @@ add_library(gtasubs SHARED
     src/SettingsWindow.cpp
     src/SubtitleRenderer.cpp
     src/TargetHooks.cpp
+    src/WaveAudioTracker.cpp
     src/native/CompactMatcher.cpp
     src/native/Fingerprint.cpp
     src/native/GameSubCompat.cpp
