@@ -34,17 +34,18 @@ below.
 
 - **GTA6Subtitles (AIGitSubs)**  
   <https://github.com/Eerrly/GTA6Subtitles>  
-  GameSub / VASR resource manifest formats, compact subtitle workflow, and
-  the installed subtitle ecosystem this mod interoperates with. No source
-  code, binaries, subtitle databases, fingerprints, or game data from
-  GTA6Subtitles are bundled in this repository.
+  Windows integration and bridge layer for the installed GameSub subtitle
+  ecosystem. Its VASR bridge is retained only as an optional fallback. No
+  source code, binaries, subtitle databases, fingerprints, or game data
+  from GTA6Subtitles are bundled in this repository.
 
-- **Veyra-LocalizationPlus / GameSub subtitle resource package**
-  <https://github.com/liusihang/Veyra-LocalizationPlus/releases>
-  External Radio, Music, NPC, and Police subtitle/fingerprint databases.
-  Users obtain compatible versions separately from the upstream release
-  page. No package files, subtitle databases, fingerprints, or game data
-  are redistributed here.
+- **Veyra-LocalizationPlus / GameSub subtitle library engine**
+  <https://github.com/liusihang/Veyra-LocalizationPlus>
+  Upstream GameSub engine, resource manifest formats, compact and
+  police_unified fingerprint libraries, and Radio, Music, NPC, and Police
+  subtitle data. Users obtain compatible versions separately from the
+  upstream release pages. No engine binaries, package files, subtitle
+  databases, fingerprints, or game data are redistributed here.
 
 - **audfprint**  
   <https://github.com/dpwe/audfprint>  

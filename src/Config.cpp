@@ -220,10 +220,19 @@ bool ResolveEngineRoot(const std::filesystem::path& moduleDirectory, Config& con
             return true;
         }
     }
+    if (const wchar_t* environment = _wgetenv(L"VEYRA_LOCALIZATIONPLUS_ROOT");
+        environment != nullptr && *environment != L'\0') {
+        const std::filesystem::path candidate(environment);
+        if (HasEngine(candidate)) {
+            config.engineRoot = candidate.wstring();
+            return true;
+        }
+    }
 
     std::vector<std::filesystem::path> candidates;
     std::error_code fsError;
     for (std::filesystem::path current = moduleDirectory; !current.empty(); current = current.parent_path()) {
+        candidates.push_back(current / "Veyra-LocalizationPlus");
         candidates.push_back(current / "GTA6Subtitles-0.3.0");
         candidates.push_back(current);
         if (current == current.root_path()) {
@@ -241,7 +250,8 @@ bool ResolveEngineRoot(const std::filesystem::path& moduleDirectory, Config& con
                 continue;
             }
             const std::wstring name = entry.path().filename().wstring();
-            if (name.rfind(L"GTA6Subtitles", 0) == 0) {
+            if (name.rfind(L"Veyra-LocalizationPlus", 0) == 0 ||
+                name.rfind(L"GTA6Subtitles", 0) == 0) {
                 candidates.push_back(entry.path());
             }
         }
@@ -255,7 +265,7 @@ bool ResolveEngineRoot(const std::filesystem::path& moduleDirectory, Config& con
         }
     }
 
-    error = L"Cannot locate GTA6Subtitles/GameSub. Set engineRoot in gtasubs.ini.";
+    error = L"Cannot locate Veyra-LocalizationPlus or GTA6Subtitles GameSub data. Set engineRoot in gtasubs.ini.";
     return false;
 }
 

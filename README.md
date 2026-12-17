@@ -1,10 +1,10 @@
 # GTA 原生字幕 · GTA Native Subs
 
-面向 GTA 6 Xbox `1.0.2.1`、Clancy 与 VODKA 的原生 C++ 字幕 mod。它把游戏正在播放的电台、音乐、路人对话和警用电台资源直接映射到字幕时间轴，运行时不做语音识别，也不需要联网。
+面向 GTA 6 Xbox `1.0.2.1`、Clancy 与 VODKA 的原生 C++ 字幕 mod。字幕库引擎上游为 **[Veyra-LocalizationPlus](https://github.com/liusihang/Veyra-LocalizationPlus)**，通过 GTA6Subtitles / GameSub 的 Windows 桥接与兼容库读取其资源清单、音频指纹和字幕库。它把游戏中的电台、音乐、路人对话和警用电台直接映射到字幕时间轴，运行时不做语音识别，也不需要联网。
 
 **简体中文文档 · 原生 C++ · 零运行时 ASR · 三分区电影字幕 · 一键安装 · GPL-3.0 开源**
 
-[立即下载](https://github.com/Zichun18-fk/gta-native-subs/releases/latest) · [一键安装教程](#一键安装) · [实机截图](#实机截图) · [安装第三方字幕数据](#安装第三方字幕数据)
+[立即下载](https://github.com/Zichun18-fk/gta-native-subs/releases/latest) · [一键安装教程](#一键安装) · [实机截图](#实机截图) · [安装 Veyra 字幕库引擎与数据](#安装-veyra-localizationplus-字幕库引擎与数据)
 
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/Zichun18-fk/gta-native-subs)](https://github.com/Zichun18-fk/gta-native-subs/releases/latest)
@@ -31,6 +31,7 @@ Windows 设置页与实时三分区预览：
 
 ## 项目特色
 
+- **Veyra-LocalizationPlus 字幕库引擎**：复用其 GameSub 资源清单、compact/police_unified 指纹库与 SQLite 字幕数据格式；Windows 侧由 GTA6Subtitles 桥接层和原生 C++ matcher 直接消费。
 - **原生 ASI 插件**：`gtasubs.asi` 由 Clancy 或 VODKA 的原生 `mods` 加载器加载，不是 Python 子进程外壳，也不会残留独立字幕窗口。
 - **资源事件优先，音频哈希兜底**：优先读取游戏活跃波槽、资源 ID、真实播放游标和 `wave-map.sqlite`，没有可靠资源命中时再使用原生 C++ 音频指纹匹配。
 - **运行时零 ASR**：不需要麦克风、不调用在线语音识别服务，也不需要把环境中的微信、浏览器或系统提示音纳入识别。
@@ -54,6 +55,9 @@ clancy.exe / vodka.exe
        └─ 原生 C++ 指纹与波形校验 ──> 资源锁定失败时的兜底
                                       │
                                       ▼
+             Veyra-LocalizationPlus / GameSub 资源清单、SQLite 字幕与指纹库
+                                      │
+                                      ▼
                            Radio / Music / NPC / Police
                                       │
                                       ▼
@@ -67,7 +71,8 @@ Police 使用紧凑候选、DCT 模板恢复、Butterworth 滤波和归一化波
 - Windows 10 2004 或更高版本，x64
 - 受支持的游戏版本：Xbox/GDK `1.0.2.1`
 - Clancy 或 VODKA，以及可用的 `mods` 目录
-- 第三方 GTA6Subtitles / GameSub 数据栈，以及按需从 [Veyra-LocalizationPlus 字幕资源包](https://github.com/liusihang/Veyra-LocalizationPlus/releases) 获取的 Radio、Music、NPC、Police 字幕库
+- [Veyra-LocalizationPlus](https://github.com/liusihang/Veyra-LocalizationPlus) 字幕库引擎上游，以及按需从 [其 Releases](https://github.com/liusihang/Veyra-LocalizationPlus/releases) 获取的 Radio、Music、NPC、Police 字幕库
+- GTA6Subtitles / GameSub Windows 桥接与兼容库
 - 自行合法获取的游戏本体与音频资源
 - 仅为运行核心功能时不需要 Python；生成地图或下载字体时需要 Python
 
@@ -78,8 +83,8 @@ Police 使用紧凑候选、DCT 模板恢复、Butterworth 滤波和归一化波
 3. 在 PowerShell 中校验压缩包：
 
 ```powershell
-Get-FileHash -LiteralPath .\gtasubs-native-subs-1.3.0-win64.zip -Algorithm SHA256
-Get-Content -LiteralPath .\gtasubs-native-subs-1.3.0-win64.zip.sha256
+Get-FileHash -LiteralPath .\gtasubs-native-subs-1.3.1-win64.zip -Algorithm SHA256
+Get-Content -LiteralPath .\gtasubs-native-subs-1.3.1-win64.zip.sha256
 ```
 
 4. 将完整 ZIP 解压到可写目录，双击根目录的 `Install-GTANativeSubs.cmd`。
@@ -114,9 +119,11 @@ D:\GTA6_xbox\Clancy-1.9.3\mods
 
 可通过环境变量 `GTASUBS_VODKA_MODS`、`GTASUBS_CLANCY_MODS` 指定自定义目录，也可用 `GTASUBS_SEARCH_ROOT` 增加自动搜索根目录。
 
-## 安装第三方字幕数据
+## 安装 Veyra-LocalizationPlus 字幕库引擎与数据
 
-本项目的 Release **不附带** GTA6Subtitles、GameSub、字幕数据库、音频指纹、地图数据库或游戏资源。所需的字幕库请从对应的上游发布页单独获取：
+本项目的字幕库引擎来自 **[Veyra-LocalizationPlus](https://github.com/liusihang/Veyra-LocalizationPlus)**。`gtasubs.asi` 的原生路径直接读取其 GameSub 资源清单、compact/police_unified 指纹库和 SQLite 字幕；Windows 上通常由 GTA6Subtitles 0.3.0+ 提供对应的 `GameSub`、兼容 DLL 与可选 Python 桥接。
+
+本项目的 Release **不附带** Veyra-LocalizationPlus、GTA6Subtitles、GameSub、字幕数据库、音频指纹、地图数据库或游戏资源。所需的引擎文件与字幕库请从上游发布页单独获取：
 
 ### 推荐字幕库来源
 
@@ -124,20 +131,27 @@ D:\GTA6_xbox\Clancy-1.9.3\mods
 
 请确认字幕包与当前 GTA6Subtitles / GameSub 版本兼容。只安装实际使用的库即可，不需要 Police 库时可以不准备它。
 
-安装完成后，确认下面文件存在且对应来源已启用：
+原生匹配路径至少需要以下引擎文件存在：
 
 ```text
-<GTA6Subtitles 根目录>\GameSub\resources.json
-<GTA6Subtitles 根目录>\GameSub\runtime\python.exe
+<engineRoot>\GameSub\resources.json
+<engineRoot>\GameSub\app\gamesub\gamesub_compat.dll
 ```
 
-若游戏或 mod 目录位于非标准路径，在 `gtasubs.ini` 中填写：
+如果仅使用原生路径，Python 只用于生成 Wave Map、下载 OPPO Sans 或手动脚本操作；只有回退到 GameSub Python worker 时才需要：
+
+```text
+<engineRoot>\Bridge\worker.py
+<engineRoot>\GameSub\runtime\python.exe
+```
+
+若引擎目录位于非标准路径，在 `gtasubs.ini` 中填写。自动检测会搜索 `Veyra-LocalizationPlus*` 与 `GTA6Subtitles*`：
 
 ```json
 "engineRoot": "D:\\GTA6_xbox\\GTA6Subtitles-0.3.0"
 ```
 
-安装完字幕包后，按 GTA6Subtitles 的说明关闭程序并完成字幕导入。
+也可使用环境变量 `VEYRA_LOCALIZATIONPLUS_ROOT` 或 `GTASUBS_ENGINE_ROOT` 指向包含 `GameSub\resources.json` 的引擎根目录。安装完字幕库后，按 GTA6Subtitles / GameSub 的说明关闭程序并完成字幕导入。
 
 ## 安装 OPPO Sans
 
@@ -226,7 +240,7 @@ mods\gtasubs-data\logs\gtasubs-mod.log
 
 | 字段 | 默认值 | 说明 |
 | --- | --- | --- |
-| `engineRoot` | 自动检测 | GTA6Subtitles 根目录 |
+| `engineRoot` | 自动检测 | 包含 `GameSub\resources.json` 的 Veyra-LocalizationPlus / GameSub 或 GTA6Subtitles 根目录 |
 | `captureEnabled` | `true` | 是否启用进程音频回环 |
 | `speechHooksEnabled` | `true` | 是否启用 Xbox 1.0.2.1 对白事件 Hook |
 | `nativeMatcher` | `true` | 使用原生 C++ 匹配器 |
@@ -340,6 +354,6 @@ python .\tools\validate_install.py
 
 本项目采用 [GNU GPL-3.0-or-later](LICENSE)。
 
-开发来源、参考项目、第三方许可和未随包分发的内容详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，包括 Clancy/LarpCity、VODKA、VIctory、LARP、GTA6Subtitles/GameSub、[Veyra-LocalizationPlus](https://github.com/liusihang/Veyra-LocalizationPlus/releases)、audfprint、Microsoft ApplicationLoopback 示例、ViceSub 原生资源结构研究、Apple Design Skill、MinHook、miniz 与 nlohmann/json。
+开发来源、参考项目、第三方许可和未随包分发的内容详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，包括 Clancy/LarpCity、VODKA、VIctory、LARP、GTA6Subtitles/GameSub、[Veyra-LocalizationPlus 字幕库引擎上游](https://github.com/liusihang/Veyra-LocalizationPlus)、audfprint、Microsoft ApplicationLoopback 示例、ViceSub 原生资源结构研究、Apple Design Skill、MinHook、miniz 与 nlohmann/json。
 
 本项目与 Rockstar Games、Take-Two Interactive 及上述兼容层、字幕库项目不存在隶属或官方背书关系。请自行合法获取游戏和第三方数据，并遵守各自许可。

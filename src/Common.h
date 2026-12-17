@@ -10,7 +10,7 @@
 namespace gtasubs {
 
 inline constexpr wchar_t kModName[] = L"gtasubs.asi";
-inline constexpr wchar_t kModVersion[] = L"1.3.0";
+inline constexpr wchar_t kModVersion[] = L"1.3.1";
 
 std::wstring Utf8ToWide(std::string_view value);
 std::string WideToUtf8(std::wstring_view value);

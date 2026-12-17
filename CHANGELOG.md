@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.3.1] - 2026-12-17
+
+### Changed
+
+- Updated project attribution and runtime documentation to identify
+  **Veyra-LocalizationPlus / GameSub** as the subtitle library engine
+  upstream.
+- Automatic engine discovery now recognizes `Veyra-LocalizationPlus*`
+  directories that contain a compatible `GameSub\resources.json`.
+- Added the `VEYRA_LOCALIZATIONPLUS_ROOT` environment variable as an
+  explicit engine-root override.
+- Corrected GameSub resource links throughout README, third-party notices,
+  and GitHub release notes.
+
 ## [1.3.0] - 2026-12-17
 
 ### Added
