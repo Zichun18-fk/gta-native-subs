@@ -227,9 +227,10 @@ Development-source credits, third-party licenses, and the list of components
 not redistributed are documented in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). This includes Clancy,
 VODKA, VIctory, LARP, GTA6Subtitles, Veyra-LocalizationPlus, audfprint,
-Microsoft's ApplicationLoopback reference, MinHook, miniz, and nlohmann/json.
+Microsoft's ApplicationLoopback reference, ViceSub native resource-hook
+research, MinHook, miniz, and nlohmann/json.
 
 No GTA 6 game assets, subtitle databases, fingerprints, GameSub runtime,
-Clancy/VODKA binaries, or generated event maps are bundled in this repository
-or its release archives.
+Clancy/VODKA binaries, generated event maps, or generated wave maps are
+bundled in this repository or its release archives.
 

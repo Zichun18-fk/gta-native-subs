@@ -63,6 +63,13 @@ below.
   MIT License. Design guidance consulted for the settings UI refactor. No
   code, CSS, or assets from that repository are bundled.
 
+- **ViceSub**  
+  <https://github.com/KeJunMao/ViceSub>  
+  GPL-3.0. Research reference for native GTA VI speech/audio wave resource
+  structure, active wave pool/cursor layout, and speech-bank decoding on the
+  Xbox 1.0.2.1 build. No ViceSub binaries, subtitle catalogs, or game data
+  are redistributed here.
+
 ## Bundled Third-Party Components
 
 - **MinHook** — Copyright (C) 2009-2017 Tsuda Kageyu.  
@@ -89,7 +96,8 @@ This repository and its release archives do not contain:
 - GTA 6 game executables, assets, audio, scripts, saves, or localization data;
 - Clancy, VODKA, VIctory, LARP, GameSub, or Python runtimes;
 - LocalizationPlus subtitle databases, compact postings, or fingerprint data;
-- any generated event map or player-specific configuration.
+- any generated event map, generated wave map, or player-specific
+  configuration.
 
 Users must supply their own legally obtained game files, compatibility-layer
 installation, and subtitle packages, and follow the respective licenses and
