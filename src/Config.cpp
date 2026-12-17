@@ -108,6 +108,7 @@ bool LoadConfig(const std::filesystem::path& path, Config& config, std::wstring&
         ReadNumber(overlay, "lineGap", config.overlay.lineGap);
         ReadNumber(overlay, "insetPercent", config.overlay.insetPercent);
         ReadNumber(overlay, "horizontalPercent", config.overlay.horizontalPercent);
+        ReadNumber(overlay, "sideVerticalPercent", config.overlay.sideVerticalPercent);
         ReadNumber(overlay, "verticalPercent", config.overlay.verticalPercent);
         ReadBool(overlay, "showChannelLabels", config.overlay.showChannelLabels);
         ReadBool(overlay, "bold", config.overlay.bold);
@@ -134,9 +135,11 @@ bool LoadConfig(const std::filesystem::path& path, Config& config, std::wstring&
     config.overlay.lineGap = std::clamp(config.overlay.lineGap, 0, 24);
     config.overlay.insetPercent = std::clamp(config.overlay.insetPercent, 0, 25);
     config.overlay.horizontalPercent = std::clamp(config.overlay.horizontalPercent, 0, 100);
-    config.overlay.verticalPercent = std::clamp(config.overlay.verticalPercent, 0, 100);
+    config.overlay.sideVerticalPercent =
+        std::clamp(config.overlay.sideVerticalPercent, 20, 65);
+    config.overlay.verticalPercent = std::clamp(config.overlay.verticalPercent, 55, 96);
     if (config.overlay.fontFamily.empty()) {
-        config.overlay.fontFamily = "Microsoft YaHei UI";
+        config.overlay.fontFamily = "OPPO Sans";
     }
     return true;
 }
@@ -170,6 +173,7 @@ bool SaveConfig(const std::filesystem::path& path, const Config& config, std::ws
              {"bold", config.overlay.bold},
              {"insetPercent", config.overlay.insetPercent},
              {"horizontalPercent", config.overlay.horizontalPercent},
+             {"sideVerticalPercent", config.overlay.sideVerticalPercent},
              {"verticalPercent", config.overlay.verticalPercent},
              {"outlineWidth", config.overlay.outlineWidth},
              {"englishScalePercent", config.overlay.englishScalePercent},

@@ -70,6 +70,15 @@ below.
   Xbox 1.0.2.1 build. No ViceSub binaries, subtitle catalogs, or game data
   are redistributed here.
 
+- **OPPO Sans 3.0**
+  <https://www.coloros.com/article/A00000050/>
+  Copyright OPPO. Used as an optional subtitle font when the user downloads
+  it directly from OPPO. The TTF files are not committed to this repository
+  and are not included in release archives. `tools/fetch_oppo_sans.py`
+  downloads the official package on the user's machine and extracts only
+  `OPPOSans-Regular.ttf`, `OPPOSans-Medium.ttf`, and `OPPOSans-Bold.ttf`.
+  Users must follow OPPO's font license and obtain the files from OPPO.
+
 ## Bundled Third-Party Components
 
 - **MinHook** — Copyright (C) 2009-2017 Tsuda Kageyu.  
@@ -96,6 +105,7 @@ This repository and its release archives do not contain:
 - GTA 6 game executables, assets, audio, scripts, saves, or localization data;
 - Clancy, VODKA, VIctory, LARP, GameSub, or Python runtimes;
 - LocalizationPlus subtitle databases, compact postings, or fingerprint data;
+- OPPO Sans TTF files or other redistributed font binaries;
 - any generated event map, generated wave map, or player-specific
   configuration.
 

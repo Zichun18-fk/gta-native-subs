@@ -1,5 +1,47 @@
 # Changelog
 
+## [1.3.0] - 2026-12-17
+
+### Added
+
+- Three-zone movie subtitle layout: Music/Radio on the left, Police on the
+  right, and NPC dialogue centered along the bottom.
+- Independent layered windows for the media, police, and NPC zones so only
+  changed zones redraw their bitmap.
+- Private OPPO Sans loading from `mods\gtasubs-data\fonts` with Regular,
+  Medium, and Bold faces; missing fonts fall back to system sans-serif.
+- `tools/fetch_oppo_sans.py` downloads the official OPPO package directly on
+  each user's machine and extracts only the three required TTF files.
+- One-click installer (`Install-GTANativeSubs.cmd` / `install.ps1`) with
+  automatic Vodka and Clancy detection, optional custom mods paths, dry-run,
+  and preservation of existing `gtasubs.ini`.
+- `sideVerticalPercent` controls the shared left/right column center;
+  `verticalPercent` controls the bottom dialogue anchor.
+- Chinese README with installation, font setup, Wave Map generation, update,
+  configuration, validation, and troubleshooting guides.
+- Demo, settings, and Vodka live screenshots under `docs/images`.
+
+### Changed
+
+- Default subtitle typography is smaller and more balanced: NPC uses the base
+  size, while media and police zones scale to 84% and 82%.
+- Source labels are enabled by default and use concise names: 音乐, 电台,
+  警用电台, and 路人对话.
+- Channel accents use restrained movie-subtitle colors without cards or
+  filled subtitle boxes.
+- The settings preview now renders all three zones with sample or safely
+  shortened live captions using the same GDI+ subtitle renderer.
+- Removed the obsolete single-block alignment controls from the settings UI.
+
+### Verified
+
+- `tools/verify_ui.ps1` verifies three visible zone windows, their geometric
+  relationship, all-zone caption toggling, settings persistence, and OPPO Sans
+  selection.
+- Live Vodka 0.7.7 validation on Xbox 1.0.2.1 loaded OPPO Sans, four native
+  sources, event hooks, and `wave-map.sqlite`, and displayed Media, Police,
+  and NPC zones in the game.
+
 ## [1.2.0] - 2026-12-17
 
 ### Added

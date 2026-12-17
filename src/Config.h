@@ -18,18 +18,19 @@ struct OverlayConfig {
     int width = 1100;
     int fontSize = 28;
     int opacity = 244;
-    bool showChannelLabels = false;
+    bool showChannelLabels = true;
     bool bold = true;
     int insetPercent = 3;
     int horizontalPercent = 50;
-    int verticalPercent = 84;
+    int sideVerticalPercent = 42;
+    int verticalPercent = 90;
     int outlineWidth = 3;
     int englishScalePercent = 70;
     int lineGap = 6;
     bool english = true;
     bool showPanelOnStart = false;
     bool demoMode = false;
-    std::string fontFamily = "Microsoft YaHei UI";
+    std::string fontFamily = "OPPO Sans";
     std::string horizontalAlign = "center";
 };
 

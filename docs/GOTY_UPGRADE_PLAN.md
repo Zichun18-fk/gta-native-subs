@@ -162,12 +162,20 @@ Status: planned
 
 ### P2. Overlay and Settings Polish
 
-Status: core visual refactor completed
+Status: 1.3.0 three-zone visual refactor completed and live-validated
 
 - [x] Movie-style title-free overlay with sans-serif bilingual hierarchy.
 - [x] Full wrapping, layered shadow, configurable position and size.
 - [x] Live preview, light/dark themes, high contrast, keyboard navigation.
 - [x] Clancy and Vodka/LARP title-image support.
+- [x] Split into left Music/Radio, right Police, bottom NPC zones with
+      independent layered windows and restrained channel accents.
+- [x] Load OPPO Sans Regular/Medium/Bold privately from
+      `gtasubs-data\fonts`, with system sans-serif fallback.
+- [x] Default to compact movie-style sizes and explicit source labels.
+- [x] Redesign settings preview for all three zones and replace obsolete
+      alignment controls with side-column and dialogue-height sliders.
+- [x] Publish 1.3.0 demo, settings, and live Vodka screenshots.
 - [ ] Add active-caption diagnostics line to the status pane.
 - [ ] Validate 1920x1080, 2560x1440, ultrawide, and 125/150% DPI.
 - [ ] Soak-test long sessions for GDI resource stability and frame impact.

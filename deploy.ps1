@@ -28,5 +28,13 @@ if (Test-Path -LiteralPath $waveMap) {
     New-Item -ItemType Directory -Force -Path $dataDirectory | Out-Null
     Copy-Item -LiteralPath $waveMap -Destination (Join-Path $dataDirectory 'wave-map.sqlite') -Force
 }
+$fontDirectory = Join-Path $dist 'gtasubs-data\fonts'
+if (Test-Path -LiteralPath $fontDirectory) {
+    $targetFontDirectory = Join-Path $ModsDirectory 'gtasubs-data\fonts'
+    New-Item -ItemType Directory -Force -Path $targetFontDirectory | Out-Null
+    Get-ChildItem -LiteralPath $fontDirectory -Filter 'OPPOSans-*.ttf' -File | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $targetFontDirectory $_.Name) -Force
+    }
+}
 Write-Host "Deployed to $ModsDirectory"
 

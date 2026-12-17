@@ -67,7 +67,7 @@ enum ControlId : int {
     IdAlignCenter = 130,
     IdAlignRight = 131,
     IdFontYaheiUi = 132,
-    IdFontYahei = 133,
+    IdFontOppo = 133,
     IdFontSegoe = 134,
     IdFontArial = 135,
     IdTabAppearance = 136,
@@ -102,15 +102,12 @@ struct Theme {
     Gdiplus::Color focus;
 };
 
-constexpr int kAlignIds[] = {IdAlignLeft, IdAlignCenter, IdAlignRight};
-constexpr int kFontIds[] = {IdFontYaheiUi, IdFontYahei, IdFontSegoe, IdFontArial};
 constexpr std::array<int, 4> kLeftSliders = {IdFontSize, IdWidth, IdOpacity, IdOutline};
 constexpr std::array<int, 4> kRightSliders = {IdEnglishScale, IdLineGap, IdHorizontal,
                                               IdVertical};
 constexpr std::array<int, 3> kAppearanceSwitches = {IdEnglish, IdChannelLabels, IdBold};
 constexpr std::array<int, 5> kSourceSwitches = {IdRadio, IdMusic, IdNpc, IdPolice, IdHooks};
-constexpr std::array<int, 3> kAlignButtons = {IdAlignLeft, IdAlignCenter, IdAlignRight};
-constexpr std::array<int, 4> kFontButtons = {IdFontYaheiUi, IdFontYahei, IdFontSegoe,
+constexpr std::array<int, 4> kFontButtons = {IdFontOppo, IdFontYaheiUi, IdFontSegoe,
                                              IdFontArial};
 
 Gdiplus::Color Rgb(BYTE r, BYTE g, BYTE b, BYTE a = 255) {
@@ -300,7 +297,7 @@ const wchar_t* ControlLabel(int id) {
         case IdEnglish:
             return L"显示英文";
         case IdChannelLabels:
-            return L"频道名称";
+            return L"来源标签";
         case IdBold:
             return L"加粗中文";
         case IdAlignLeft:
@@ -311,8 +308,8 @@ const wchar_t* ControlLabel(int id) {
             return L"右对齐";
         case IdFontYaheiUi:
             return L"Microsoft YaHei UI";
-        case IdFontYahei:
-            return L"Microsoft YaHei";
+        case IdFontOppo:
+            return L"OPPO Sans";
         case IdFontSegoe:
             return L"Segoe UI";
         case IdFontArial:
@@ -328,7 +325,7 @@ const wchar_t* ControlLabel(int id) {
         case IdFontSize:
             return L"字号";
         case IdWidth:
-            return L"最大宽度";
+            return L"对话区域宽度";
         case IdOpacity:
             return L"文字透明度";
         case IdOutline:
@@ -338,9 +335,9 @@ const wchar_t* ControlLabel(int id) {
         case IdLineGap:
             return L"中英文间距";
         case IdHorizontal:
-            return L"水平位置";
+            return L"侧栏高度";
         case IdVertical:
-            return L"垂直位置";
+            return L"对话区域高度";
         default:
             return L"";
     }
@@ -519,6 +516,7 @@ struct SettingsWindow::Impl {
             return false;
         }
         gdiplusStarted = true;
+        InitializeSubtitleFonts(config.dataDirectory / "fonts");
 
         const HWND desktop = GetDesktopWindow();
         dpi = desktop != nullptr ? GetDpiForWindow(desktop) : 96;
@@ -602,12 +600,6 @@ struct SettingsWindow::Impl {
                 return false;
             }
         }
-        for (size_t i = 0; i < std::size(kAlignButtons); ++i) {
-            if (!createButton(kAlignButtons[i],
-                              BS_AUTORADIOBUTTON | (i == 0 ? WS_GROUP : 0), true)) {
-                return false;
-            }
-        }
         for (size_t i = 0; i < std::size(kFontButtons); ++i) {
             if (!createButton(kFontButtons[i],
                               BS_AUTORADIOBUTTON | (i == 0 ? WS_GROUP : 0), true)) {
@@ -617,7 +609,7 @@ struct SettingsWindow::Impl {
         if (!createSlider(IdFontSize, 14, 64, 2) || !createSlider(IdWidth, 320, 2400, 160) ||
             !createSlider(IdOpacity, 80, 255, 15) || !createSlider(IdOutline, 0, 10, 1) ||
             !createSlider(IdEnglishScale, 50, 110, 5) || !createSlider(IdLineGap, 0, 24, 2) ||
-            !createSlider(IdHorizontal, 0, 100, 10) || !createSlider(IdVertical, 0, 100, 10)) {
+            !createSlider(IdHorizontal, 20, 65, 5) || !createSlider(IdVertical, 55, 96, 4)) {
             return false;
         }
         for (int id : kSourceSwitches) {
@@ -643,19 +635,14 @@ struct SettingsWindow::Impl {
         place(IdTabAppearance, 616, 22, 120, 36);
         place(IdTabSources, 736, 22, 120, 36);
 
-        place(IdEnglish, 426, 100, 424, 42);
-        place(IdChannelLabels, 426, 142, 424, 42);
-        place(IdBold, 426, 184, 424, 42);
-
-        const int alignY = 236;
-        for (size_t i = 0; i < kAlignButtons.size(); ++i) {
-            place(kAlignButtons[i], 612 + static_cast<int>(i) * 76, alignY, 76, 36);
-        }
+        place(IdEnglish, 436, 126, 404, 44);
+        place(IdChannelLabels, 436, 182, 404, 44);
+        place(IdBold, 436, 238, 404, 44);
 
         constexpr int fontWidths[] = {193, 193, 194, 194};
         int fontX = 82;
         for (size_t i = 0; i < kFontButtons.size(); ++i) {
-            place(kFontButtons[i], fontX, 320, fontWidths[i], 34);
+            place(kFontButtons[i], fontX, 332, fontWidths[i], 34);
             fontX += fontWidths[i];
         }
 
@@ -682,9 +669,6 @@ struct SettingsWindow::Impl {
             }
         };
         for (int id : kAppearanceSwitches) {
-            show(id, appearance);
-        }
-        for (int id : kAlignButtons) {
             show(id, appearance);
         }
         for (int id : kFontButtons) {
@@ -774,20 +758,16 @@ struct SettingsWindow::Impl {
         SetTrack(IdOutline, std::clamp(config.overlay.outlineWidth, 0, 10));
         SetTrack(IdEnglishScale, std::clamp(config.overlay.englishScalePercent, 50, 110));
         SetTrack(IdLineGap, std::clamp(config.overlay.lineGap, 0, 24));
-        SetTrack(IdHorizontal, std::clamp(config.overlay.horizontalPercent, 0, 100));
-        SetTrack(IdVertical, std::clamp(config.overlay.verticalPercent, 0, 100));
+        SetTrack(IdHorizontal, std::clamp(config.overlay.sideVerticalPercent, 20, 65));
+        SetTrack(IdVertical, std::clamp(config.overlay.verticalPercent, 55, 96));
 
-        const int alignId = config.overlay.horizontalAlign == "left"
-                                ? IdAlignLeft
-                                : config.overlay.horizontalAlign == "right" ? IdAlignRight
-                                                                            : IdAlignCenter;
-        CheckExclusive(kAlignButtons, alignId);
         const std::string& fontName = config.overlay.fontFamily;
-        const int fontId = fontName == "Microsoft YaHei"
-                               ? IdFontYahei
-                               : fontName == "Segoe UI"
-                                     ? IdFontSegoe
-                                     : fontName == "Arial" ? IdFontArial : IdFontYaheiUi;
+        const int fontId =
+            fontName == "Microsoft YaHei UI" || fontName == "Microsoft YaHei"
+                ? IdFontYaheiUi
+                : fontName == "Segoe UI"
+                      ? IdFontSegoe
+                      : fontName == "Arial" ? IdFontArial : IdFontOppo;
         CheckExclusive(kFontButtons, fontId);
 
         UpdateWindowTitle();
@@ -812,19 +792,16 @@ struct SettingsWindow::Impl {
         result.overlay.outlineWidth = std::clamp(TrackValue(IdOutline), 0, 10);
         result.overlay.englishScalePercent = std::clamp(TrackValue(IdEnglishScale), 50, 110);
         result.overlay.lineGap = std::clamp(TrackValue(IdLineGap), 0, 24);
-        result.overlay.horizontalPercent = std::clamp(TrackValue(IdHorizontal), 0, 100);
-        result.overlay.verticalPercent = std::clamp(TrackValue(IdVertical), 0, 100);
+        result.overlay.sideVerticalPercent = std::clamp(TrackValue(IdHorizontal), 20, 65);
+        result.overlay.verticalPercent = std::clamp(TrackValue(IdVertical), 55, 96);
 
-        const int alignId = SelectedInGroup(kAlignButtons);
-        result.overlay.horizontalAlign = alignId == IdAlignLeft
-                                             ? "left"
-                                             : alignId == IdAlignRight ? "right" : "center";
         const int fontId = SelectedInGroup(kFontButtons);
         result.overlay.fontFamily =
-            WideToUtf8(fontId == IdFontYahei   ? L"Microsoft YaHei"
+            WideToUtf8(fontId == IdFontYaheiUi ? L"Microsoft YaHei UI"
+                       : fontId == IdFontOppo     ? L"OPPO Sans"
                        : fontId == IdFontSegoe ? L"Segoe UI"
                        : fontId == IdFontArial ? L"Arial"
-                                               : L"Microsoft YaHei UI");
+                                               : L"OPPO Sans");
         return result;
     }
 
@@ -963,10 +940,6 @@ struct SettingsWindow::Impl {
             Hide();
             return true;
         }
-        if (ContainsId(kAlignButtons, id)) {
-            SelectGroupControl(kAlignButtons, id);
-            return true;
-        }
         if (ContainsId(kFontButtons, id)) {
             SelectGroupControl(kFontButtons, id);
             return true;
@@ -1009,7 +982,7 @@ struct SettingsWindow::Impl {
                         InvalidateRect(window, nullptr, FALSE);
                     }
                     if (activePane == Pane::Appearance) {
-                        const RECT preview = SRectInt(24, 94, 376, 211);
+                        const RECT preview = SRectInt(24, 88, 376, 230);
                         InvalidateRect(window, &preview, FALSE);
                     }
                 }
@@ -1093,27 +1066,8 @@ struct SettingsWindow::Impl {
                  WithAlpha(theme.separator, 170), SF(1.0f));
     }
 
-    CaptionLine PreviewLine() const {
-        CaptionLine sample;
-        if (previewProvider) {
-            const CaptionSnapshot snapshot = previewProvider();
-            const int64_t now = NowMicroseconds();
-            for (Channel channel :
-                 {Channel::Radio, Channel::Music, Channel::Npc, Channel::Police}) {
-                const auto& line = snapshot.At(channel);
-                if (line && line->untilUs > now && !line->chinese.empty()) {
-                    return *line;
-                }
-            }
-        }
-        sample.channel = Channel::Radio;
-        sample.chinese = "欢迎收听今晚的本地新闻。";
-        sample.english = "Welcome to tonight's local news.";
-        return sample;
-    }
-
     void DrawPreview(Gdiplus::Graphics& graphics) const {
-        const Gdiplus::RectF stage = SRect(24, 94, 376, 211);
+        const Gdiplus::RectF stage = SRect(24, 88, 376, 230);
         const float radius = SF(14.0f);
         FillRoundedRect(graphics, stage, radius, theme.previewBackground, theme.previewBorder,
                         SF(1.0f));
@@ -1124,67 +1078,186 @@ struct SettingsWindow::Impl {
         graphics.SetClip(&clipPath);
 
         const OverlayConfig overlay = Read().overlay;
-        SubtitleTextStyle style = MakeSubtitleTextStyle(overlay);
-        style.chineseSize = SF(std::max(14.0f, static_cast<float>(overlay.fontSize) * 0.55f));
-        style.englishSize =
-            SF(std::max(10.0f, static_cast<float>(overlay.fontSize) *
-                                   static_cast<float>(overlay.englishScalePercent) / 100.0f *
-                                   0.55f));
-        style.labelSize = std::max(SF(10.0f), SF(static_cast<float>(overlay.fontSize) * 0.28f));
-        style.lineGap = SF(static_cast<float>(overlay.lineGap) * 0.62f);
-        style.outlineWidth = std::max(0.0f, SF(static_cast<float>(overlay.outlineWidth) * 0.58f));
-
-        const CaptionLine sample = PreviewLine();
-        SubtitleBlock block;
-        block.channel = sample.channel;
-        block.chinese = Utf8ToWide(sample.chinese);
-        block.english = style.showEnglish ? Utf8ToWide(sample.english) : std::wstring();
-        if (overlay.showChannelLabels) {
-            switch (sample.channel) {
-                case Channel::Npc:
-                    block.channelLabel = L"路人 / 电话";
+        const auto sampleFor = [](Channel channel) {
+            CaptionLine line;
+            line.channel = channel;
+            switch (channel) {
+                case Channel::Music:
+                    line.song = "Midnight Lines";
+                    line.chinese = "我只是个卑贱的骗子";
+                    line.english = "I am just a worthless liar.";
+                    break;
+                case Channel::Radio:
+                    line.chinese = "欢迎收听今晚的本地新闻。";
+                    line.english = "Welcome to tonight's local news.";
                     break;
                 case Channel::Police:
-                    block.channelLabel = L"警用电台";
-                    break;
-                case Channel::Music:
-                    block.channelLabel = L"音乐歌词";
-                    if (!sample.song.empty()) {
-                        block.trackTitle = Utf8ToWide(sample.song);
-                    }
+                    line.chinese = "海滨大道发生车辆碰撞。";
+                    line.english = "Collision reported on Ocean Drive.";
                     break;
                 default:
-                    block.channelLabel = L"电台";
+                    line.chinese = "这附近最近不太太平。";
+                    line.english = "It's not safe around here lately.";
                     break;
             }
+            return line;
+        };
+        CaptionSnapshot live;
+        if (previewProvider) {
+            live = previewProvider();
+        }
+        const int64_t now = NowMicroseconds();
+        const auto shortenUtf8 = [](const std::string& text, size_t limit) {
+            std::wstring wide = Utf8ToWide(text);
+            if (wide.size() <= limit) {
+                return text;
+            }
+            if (limit > 1) {
+                wide.resize(limit - 1);
+            } else {
+                wide.resize(limit);
+            }
+            wide.push_back(L'\u2026');
+            return WideToUtf8(wide);
+        };
+        const auto lineFor = [&](Channel channel) {
+            const auto& candidate = live.At(channel);
+            if (candidate && candidate->untilUs > now && !candidate->chinese.empty()) {
+                CaptionLine fitted = *candidate;
+                fitted.chinese = shortenUtf8(fitted.chinese, 12);
+                fitted.english = shortenUtf8(fitted.english, 34);
+                fitted.song = shortenUtf8(fitted.song, 20);
+                return fitted;
+            }
+            return sampleFor(channel);
+        };
+
+        const float previewFactor = SF(0.38f);
+        const auto scaledStyle = [&](float zoneScale, SubtitleAnchor anchor) {
+            SubtitleTextStyle style =
+                MakeSubtitleTextStyle(overlay, zoneScale, anchor);
+            style.chineseSize =
+                std::clamp(style.chineseSize * previewFactor, SF(7.5f), SF(18.0f));
+            style.englishSize =
+                std::clamp(style.englishSize * previewFactor, SF(6.5f), SF(14.0f));
+            style.labelSize =
+                std::clamp(style.labelSize * previewFactor, SF(6.5f), SF(10.0f));
+            style.lineGap = std::clamp(style.lineGap * previewFactor, SF(1.0f), SF(5.0f));
+            style.outlineWidth =
+                std::clamp(style.outlineWidth * previewFactor, 0.5f, SF(2.0f));
+            return style;
+        };
+        const auto makeBlock = [&](const CaptionLine& line, const SubtitleTextStyle& style,
+                                   const wchar_t* label, bool withTrack = false) {
+            SubtitleBlock block;
+            block.channel = line.channel;
+            block.chinese = Utf8ToWide(line.chinese);
+            block.english = style.showEnglish ? Utf8ToWide(line.english) : std::wstring();
+            if (overlay.showChannelLabels) {
+                block.channelLabel = label;
+                if (withTrack && !line.song.empty()) {
+                    block.trackTitle = Utf8ToWide(line.song);
+                }
+            }
+            return block;
+        };
+        const auto fadeAccent = [&](Channel channel) {
+            const Gdiplus::Color color = SubtitleChannelColor(channel);
+            return Gdiplus::Color(
+                static_cast<BYTE>(std::clamp(
+                    static_cast<int>(std::lround(
+                        static_cast<float>(overlay.opacity) * 0.90f)),
+                    0, 255)),
+                color.GetR(), color.GetG(), color.GetB());
+        };
+
+        const float sidePadX = SF(5.0f);
+        const float sidePadY = SF(5.0f);
+        const float accentWidth = SF(1.0f);
+        const float accentGap = SF(4.0f);
+        const float sideWidth = stage.Width * 0.285f;
+        const float sideTextWidth =
+            std::max(SF(54.0f), sideWidth - sidePadX * 2.0f - accentWidth - accentGap);
+        const float sideCenterY =
+            stage.Y + stage.Height * std::clamp(overlay.sideVerticalPercent, 20, 65) / 100.0f;
+
+        SubtitleTextStyle mediaStyle = scaledStyle(0.84f, SubtitleAnchor::Left);
+        std::vector<SubtitleBlock> mediaBlocks;
+        mediaBlocks.push_back(makeBlock(lineFor(Channel::Music), mediaStyle, L"音乐", true));
+        mediaBlocks.push_back(makeBlock(lineFor(Channel::Radio), mediaStyle, L"电台"));
+        for (auto& block : mediaBlocks) {
+            PrepareSubtitleBlock(graphics, block, mediaStyle, sideTextWidth);
+        }
+        float mediaHeight = sidePadY * 2.0f;
+        for (const auto& block : mediaBlocks) {
+            mediaHeight += static_cast<float>(block.totalHeight);
+        }
+        mediaHeight += SF(8.0f) * static_cast<float>(mediaBlocks.size() - 1);
+
+        SubtitleTextStyle policeStyle = scaledStyle(0.82f, SubtitleAnchor::Right);
+        SubtitleBlock policeBlock = makeBlock(lineFor(Channel::Police), policeStyle, L"警用电台");
+        PrepareSubtitleBlock(graphics, policeBlock, policeStyle, sideTextWidth);
+        const float policeHeight =
+            sidePadY * 2.0f + static_cast<float>(policeBlock.totalHeight);
+
+        SubtitleTextStyle npcStyle = scaledStyle(1.0f, SubtitleAnchor::Center);
+        SubtitleBlock npcBlock = makeBlock(lineFor(Channel::Npc), npcStyle, L"路人对话");
+        const float npcWidth = stage.Width * 0.64f;
+        const float npcTextWidth = std::max(SF(120.0f), npcWidth - SF(18.0f));
+        PrepareSubtitleBlock(graphics, npcBlock, npcStyle, npcTextWidth);
+        const float npcAccentHeight = SF(1.0f);
+        const float npcAccentGap = SF(5.0f);
+        const float npcHeight = sidePadY * 2.0f + npcAccentHeight + npcAccentGap +
+                                static_cast<float>(npcBlock.totalHeight);
+        const float npcX = stage.X + (stage.Width - npcWidth) * 0.5f;
+        const float npcAnchor =
+            stage.Y + stage.Height * std::clamp(overlay.verticalPercent, 55, 96) / 100.0f;
+        const float npcTop = std::clamp(
+            npcAnchor - npcHeight, stage.Y + SF(8.0f),
+            std::max(stage.Y + SF(8.0f),
+                     stage.Y + stage.Height - SF(8.0f) - npcHeight));
+
+        const auto sideTopFor = [&](float height) {
+            const float minimumTop = stage.Y + SF(8.0f);
+            const float maximumTop =
+                std::max(minimumTop, std::min(stage.Y + stage.Height - SF(8.0f) - height,
+                                              npcTop - SF(6.0f) - height));
+            return std::clamp(sideCenterY - height * 0.5f, minimumTop, maximumTop);
+        };
+
+        const float mediaX = stage.X + SF(14.0f);
+        const float mediaTop = sideTopFor(mediaHeight);
+        float y = mediaTop + sidePadY;
+        for (const auto& block : mediaBlocks) {
+            Gdiplus::SolidBrush accent(fadeAccent(block.channel));
+            graphics.FillRectangle(&accent, mediaX + sidePadX, y + SF(1.0f), accentWidth,
+                                   std::max(SF(1.0f),
+                                            static_cast<float>(block.totalHeight) - SF(2.0f)));
+            DrawSubtitleBlock(graphics, block, mediaStyle,
+                              mediaX + sidePadX + accentWidth + accentGap, y, sideTextWidth);
+            y += static_cast<float>(block.totalHeight) + SF(8.0f);
         }
 
-        const float available = stage.Width - SF(28.0f);
-        const float widthRatio =
-            std::clamp(0.28f + 0.68f *
-                                  (1.0f - std::exp(-static_cast<float>(overlay.width) / 760.0f)),
-                       0.22f, 0.95f);
-        const float textWidth = available * widthRatio;
-        PrepareSubtitleBlock(graphics, block, style, textWidth);
-
-        float left = stage.X + stage.Width * static_cast<float>(overlay.horizontalPercent) / 100.0f;
-        if (style.anchor == SubtitleAnchor::Center) {
-            left -= textWidth * 0.5f;
-        } else if (style.anchor == SubtitleAnchor::Right) {
-            left -= textWidth;
+        const float policeX = stage.X + stage.Width - SF(14.0f) - sideWidth;
+        const float policeTop = sideTopFor(policeHeight);
+        {
+            Gdiplus::SolidBrush accent(fadeAccent(policeBlock.channel));
+            graphics.FillRectangle(
+                &accent, policeX + sideWidth - sidePadX - accentWidth,
+                policeTop + sidePadY + SF(1.0f), accentWidth,
+                std::max(SF(1.0f), static_cast<float>(policeBlock.totalHeight) - SF(2.0f)));
         }
-        left = std::clamp(left, stage.X + SF(14.0f),
-                          stage.X + stage.Width - SF(14.0f) - textWidth);
+        DrawSubtitleBlock(graphics, policeBlock, policeStyle, policeX + sidePadX,
+                          policeTop + sidePadY, sideTextWidth);
 
-        float bottom =
-            stage.Y + stage.Height * static_cast<float>(overlay.verticalPercent) / 100.0f;
-        const float topMinimum = stage.Y + SF(10.0f);
-        const float bottomMinimum = topMinimum + std::min(static_cast<float>(block.totalHeight),
-                                                          stage.Height - SF(20.0f));
-        bottom = std::clamp(bottom, bottomMinimum, stage.Y + stage.Height - SF(10.0f));
-        const float top = std::max(topMinimum, bottom - static_cast<float>(block.totalHeight));
-
-        DrawSubtitleBlock(graphics, block, style, left, top, textWidth);
+        {
+            Gdiplus::SolidBrush accent(fadeAccent(npcBlock.channel));
+            graphics.FillRectangle(
+                &accent, npcX + (npcWidth - SF(24.0f)) * 0.5f, npcTop + sidePadY, SF(24.0f),
+                npcAccentHeight);
+        }
+        DrawSubtitleBlock(graphics, npcBlock, npcStyle, npcX + SF(9.0f),
+                          npcTop + sidePadY + npcAccentHeight + npcAccentGap, npcTextWidth);
         graphics.Restore(clipState);
     }
 
@@ -1265,13 +1338,9 @@ struct SettingsWindow::Impl {
 
     void DrawAppearance(Gdiplus::Graphics& graphics) const {
         DrawPreview(graphics);
-        FillRoundedRect(graphics, SRect(420.0f, 94.0f, 436.0f, 211.0f), SF(12.0f), theme.surface,
+        FillRoundedRect(graphics, SRect(420.0f, 88.0f, 436.0f, 230.0f), SF(12.0f), theme.surface,
                         WithAlpha(theme.separator, 150), SF(1.0f));
-        DrawLine(graphics, SF(434.0f), SF(230.0f), SF(842.0f), SF(230.0f),
-                 WithAlpha(theme.separator, 120), SF(1.0f));
-        DrawText(graphics, L"对齐", SRect(436.0f, 236.0f, 120.0f, 36.0f), SF(13.0f), false,
-                 theme.text);
-        DrawText(graphics, L"字体", SRect(24.0f, 320.0f, 48.0f, 34.0f), SF(13.0f), false, theme.text);
+        DrawText(graphics, L"字体", SRect(24.0f, 332.0f, 48.0f, 34.0f), SF(13.0f), false, theme.text);
         DrawSliderPanel(graphics, 24, kLeftSliders);
         DrawSliderPanel(graphics, 446, kRightSliders);
     }
@@ -1328,7 +1397,7 @@ struct SettingsWindow::Impl {
         if (id == IdTabSources) {
             return activePane == Pane::Sources;
         }
-        if (ContainsId(kAlignButtons, id) || ContainsId(kFontButtons, id)) {
+        if (ContainsId(kFontButtons, id)) {
             const HWND control = GetDlgItem(window, id);
             return control != nullptr && SendMessageW(control, BM_GETCHECK, 0, 0) == BST_CHECKED;
         }
@@ -1342,16 +1411,9 @@ struct SettingsWindow::Impl {
             topRight = bottomRight = false;
         } else if (id == IdTabSources) {
             topLeft = bottomLeft = false;
-        } else if (id == IdAlignLeft) {
+        } else if (id == IdFontOppo) {
             topRight = bottomRight = false;
-        } else if (id == IdAlignCenter) {
-            topLeft = bottomLeft = false;
-            topRight = bottomRight = false;
-        } else if (id == IdAlignRight) {
-            topLeft = bottomLeft = false;
-        } else if (id == IdFontYaheiUi) {
-            topRight = bottomRight = false;
-        } else if (id == IdFontYahei || id == IdFontSegoe) {
+        } else if (id == IdFontYaheiUi || id == IdFontSegoe) {
             topLeft = bottomLeft = false;
             topRight = bottomRight = false;
         } else if (id == IdFontArial) {
@@ -1527,7 +1589,7 @@ struct SettingsWindow::Impl {
         if (id == IdRadio || id == IdMusic || id == IdNpc || id == IdPolice || id == IdEnglish ||
             id == IdChannelLabels || id == IdBold || id == IdHooks) {
             PaintSwitchRow(hwnd, id);
-        } else if (id == IdTabAppearance || id == IdTabSources || ContainsId(kAlignButtons, id) ||
+        } else if (id == IdTabAppearance || id == IdTabSources ||
                    ContainsId(kFontButtons, id)) {
             PaintSegmentButton(hwnd, id);
         } else if (id == IdApply || id == IdClose) {
@@ -1648,18 +1710,6 @@ struct SettingsWindow::Impl {
                 const HWND focused = GetFocus();
                 const int id = focused != nullptr ? GetDlgCtrlID(focused) : 0;
                 const int direction = message.wParam == VK_LEFT ? -1 : 1;
-                if (ContainsId(kAlignButtons, id)) {
-                    const int index = IdIndex(kAlignButtons, id);
-                    const int next =
-                        (index + direction + static_cast<int>(kAlignButtons.size())) %
-                        static_cast<int>(kAlignButtons.size());
-                    const int nextId = kAlignButtons[static_cast<size_t>(next)];
-                    SelectGroupControl(kAlignButtons, nextId);
-                    if (const HWND control = GetDlgItem(window, nextId)) {
-                        SetFocus(control);
-                    }
-                    return true;
-                }
                 if (ContainsId(kFontButtons, id)) {
                     const int index = IdIndex(kFontButtons, id);
                     const int next =

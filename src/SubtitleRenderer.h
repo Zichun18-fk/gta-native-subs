@@ -5,6 +5,7 @@
 
 #include <windows.h>
 
+#include <filesystem>
 #include <memory>
 #include <string>
 
@@ -24,7 +25,7 @@ enum class SubtitleAnchor {
 };
 
 struct SubtitleTextStyle {
-    std::wstring fontFamily = L"Microsoft YaHei UI";
+    std::wstring fontFamily = L"OPPO Sans";
     float labelSize = 12.0f;
     float chineseSize = 28.0f;
     float englishSize = 18.0f;
@@ -51,7 +52,11 @@ struct SubtitleBlock {
 };
 
 SubtitleAnchor ParseSubtitleAnchor(const std::string& alignment);
+void InitializeSubtitleFonts(const std::filesystem::path& fontDirectory);
 SubtitleTextStyle MakeSubtitleTextStyle(const OverlayConfig& config);
+SubtitleTextStyle MakeSubtitleTextStyle(const OverlayConfig& config, float scale,
+                                        SubtitleAnchor anchor);
+Gdiplus::Color SubtitleChannelColor(Channel channel);
 
 int MeasureSubtitleText(Gdiplus::Graphics& graphics, const std::wstring& text,
                         const SubtitleTextStyle& style, float fontSize, bool bold, float width);

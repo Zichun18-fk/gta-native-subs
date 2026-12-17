@@ -20,6 +20,14 @@ if (-not (Test-Path -LiteralPath $AsiPath)) {
 
 New-Item -ItemType Directory -Force -Path $RunDirectory | Out-Null
 Copy-Item -LiteralPath $AsiPath -Destination (Join-Path $RunDirectory 'gtasubs.asi') -Force
+$fontSource = Join-Path $root 'build\dist\gtasubs-data\fonts'
+if (Test-Path -LiteralPath $fontSource) {
+    $fontTarget = Join-Path $RunDirectory 'gtasubs-data\fonts'
+    New-Item -ItemType Directory -Force -Path $fontTarget | Out-Null
+    Get-ChildItem -LiteralPath $fontSource -Filter 'OPPOSans-*.ttf' -File | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $fontTarget $_.Name) -Force
+    }
+}
 $configPath = Join-Path $RunDirectory 'gtasubs.ini'
 $config = Get-Content -LiteralPath (Join-Path $root 'config\gtasubs.demo.ini') -Raw |
     ConvertFrom-Json
@@ -29,6 +37,7 @@ $config | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $configPath -Encodi
 Add-Type -AssemblyName System.Drawing
 Add-Type @"
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -106,6 +115,22 @@ public static class GtaSubsUiTestNative {
             return true;
         }, IntPtr.Zero);
         return found;
+    }
+
+    public static IntPtr[] FindWindowsForProcess(uint processId, string expectedClass) {
+        var found = new List<IntPtr>();
+        EnumWindows((window, _) => {
+            uint owner;
+            GetWindowThreadProcessId(window, out owner);
+            if (owner != processId) return true;
+            var className = new StringBuilder(128);
+            GetClassNameW(window, className, className.Capacity);
+            if (className.ToString() == expectedClass && IsWindowVisible(window)) {
+                found.Add(window);
+            }
+            return true;
+        }, IntPtr.Zero);
+        return found.ToArray();
     }
 }
 "@
@@ -211,6 +236,25 @@ try {
     Assert-True ($settings -ne [IntPtr]::Zero) 'Settings window was not created'
     Assert-True ([GtaSubsUiTestNative]::IsWindowVisible($settings)) 'Settings did not open'
 
+    $zoneWindows = [GtaSubsUiTestNative]::FindWindowsForProcess(
+        $processId, 'GtaSubsNativeOverlay')
+    Assert-True ($zoneWindows.Count -eq 3) 'Expected three visible overlay zones'
+    $zoneRects = @()
+    foreach ($zoneWindow in $zoneWindows) {
+        $zoneRect = New-Object GtaSubsUiTestNative+RECT
+        Assert-True ([GtaSubsUiTestNative]::GetWindowRect($zoneWindow, [ref]$zoneRect)) `
+            'Could not read overlay zone bounds'
+        $zoneRects += $zoneRect
+    }
+    $sortedZones = $zoneRects | Sort-Object Left
+    $mediaRect = $sortedZones[0]
+    $policeRect = $sortedZones[-1]
+    $npcRect = $zoneRects | Sort-Object Top | Select-Object -Last 1
+    Assert-True ($mediaRect.Left -lt $policeRect.Left) 'Media and police zones overlap horizontally'
+    Assert-True ($npcRect.Top -gt $mediaRect.Top) 'NPC zone is not below the media zone'
+    Assert-True (($npcRect.Right - $npcRect.Left) -gt ($mediaRect.Right - $mediaRect.Left)) `
+        'NPC zone is not wider than the media zone'
+
     $threadId = [GtaSubsUiTestNative]::GetWindowThreadProcessId($settings, [ref]$processId)
     [void][GtaSubsUiTestNative]::PostMessageW(
         $settings, 0x0100, [IntPtr]9, [IntPtr]0x000F0001)
@@ -238,16 +282,16 @@ try {
     Set-Check $settings 104 $true
     Set-Check $settings 105 $true
     Set-Check $settings 106 $true
-    Click-Radio $settings 129
     Click-Radio $settings 134
-    Set-Slider $settings 110 36
-    Set-Slider $settings 111 760
+    Click-Radio $settings 133
+    Set-Slider $settings 110 30
+    Set-Slider $settings 111 920
     Set-Slider $settings 112 220
-    Set-Slider $settings 113 5
-    Set-Slider $settings 114 80
-    Set-Slider $settings 115 10
-    Set-Slider $settings 116 35
-    Set-Slider $settings 117 72
+    Set-Slider $settings 113 4
+    Set-Slider $settings 114 72
+    Set-Slider $settings 115 8
+    Set-Slider $settings 116 46
+    Set-Slider $settings 117 88
     Start-Sleep -Milliseconds 350
 
     $screenshot = Join-Path $root 'build\screenshots\ui-interaction-preview.png'
@@ -267,21 +311,35 @@ try {
     Assert-True ($saved.overlay.english -eq $true) 'English toggle was not saved'
     Assert-True ($saved.overlay.showChannelLabels -eq $true) 'Channel label toggle was not saved'
     Assert-True ($saved.overlay.bold -eq $true) 'Bold toggle was not saved'
-    Assert-True ($saved.overlay.fontSize -eq 36) 'Font size was not saved'
-    Assert-True ($saved.overlay.width -eq 760) 'Width was not saved'
+    Assert-True ($saved.overlay.fontSize -eq 30) 'Font size was not saved'
+    Assert-True ($saved.overlay.width -eq 920) 'Width was not saved'
     Assert-True ($saved.overlay.opacity -eq 220) 'Opacity was not saved'
-    Assert-True ($saved.overlay.outlineWidth -eq 5) 'Outline width was not saved'
-    Assert-True ($saved.overlay.englishScalePercent -eq 80) 'English scale was not saved'
-    Assert-True ($saved.overlay.lineGap -eq 10) 'Line gap was not saved'
-    Assert-True ($saved.overlay.horizontalPercent -eq 35) 'Horizontal position was not saved'
-    Assert-True ($saved.overlay.verticalPercent -eq 72) 'Vertical position was not saved'
-    Assert-True ($saved.overlay.horizontalAlign -eq 'left') 'Alignment was not saved'
-    Assert-True ($saved.overlay.fontFamily -eq 'Segoe UI') 'Font family was not saved'
+    Assert-True ($saved.overlay.outlineWidth -eq 4) 'Outline width was not saved'
+    Assert-True ($saved.overlay.englishScalePercent -eq 72) 'English scale was not saved'
+    Assert-True ($saved.overlay.lineGap -eq 8) 'Line gap was not saved'
+    Assert-True ($saved.overlay.sideVerticalPercent -eq 46) 'Side column height was not saved'
+    Assert-True ($saved.overlay.verticalPercent -eq 88) 'Dialogue height was not saved'
+    Assert-True ($saved.overlay.fontFamily -eq 'OPPO Sans') 'Font family was not saved'
 
     [void][GtaSubsUiTestNative]::PostMessageW(
         $settings, 0x0100, [IntPtr]0x1B, [IntPtr]::Zero)
     Start-Sleep -Milliseconds 300
     Assert-True (-not [GtaSubsUiTestNative]::IsWindowVisible($settings)) 'Escape did not hide settings'
+
+    [void][GtaSubsUiTestNative]::PostMessageW(
+        $overlay, 0x0312, [IntPtr]1001, [IntPtr]::Zero)
+    Start-Sleep -Milliseconds 300
+    foreach ($zoneWindow in $zoneWindows) {
+        Assert-True (-not [GtaSubsUiTestNative]::IsWindowVisible($zoneWindow)) `
+            'Caption hotkey did not hide every overlay zone'
+    }
+    [void][GtaSubsUiTestNative]::PostMessageW(
+        $overlay, 0x0312, [IntPtr]1001, [IntPtr]::Zero)
+    Start-Sleep -Milliseconds 300
+    foreach ($zoneWindow in $zoneWindows) {
+        Assert-True ([GtaSubsUiTestNative]::IsWindowVisible($zoneWindow)) `
+            'Caption hotkey did not restore every overlay zone'
+    }
 
     [void][GtaSubsUiTestNative]::PostMessageW(
         $overlay, 0x0312, [IntPtr]1002, [IntPtr]::Zero)
