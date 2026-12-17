@@ -18,7 +18,8 @@
 
 - Upgraded the installed subtitle engine to Veyra-LocalizationPlus v2.2.5.9
   (commit `297171f6d3`, AMD full Windows x64 package).
-- Verified all six official archive hashes before extraction.
+- Verified all three AMD split volumes and the merged ZIP against the
+  official SHA256 values before extraction.
 - Passed the complete native compatibility suite against the new
   `gamesub_compat.dll` and Python 3.12.10 runtime.
 - Regenerated `wave-map.sqlite` (1,155,961 mappings, 1,944 more Police
