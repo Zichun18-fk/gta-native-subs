@@ -1,0 +1,30 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build gtasubs.asi
+        shell: pwsh
+        run: .\build.ps1
+
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: gtasubs-build
+          path: |
+            build/dist/gtasubs.asi
+            build/dist/gtasubs.ini
+          if-no-files-found: error

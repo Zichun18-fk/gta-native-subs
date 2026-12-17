@@ -1,0 +1,103 @@
+# Third-Party Notices and Development Sources
+
+GTA Native Subs is licensed under the GNU General Public License,
+version 3 or (at your option) any later version. See `LICENSE`.
+
+This project is independent and is not affiliated with, sponsored by, or
+endorsed by Rockstar Games, Take-Two Interactive, the GTA 6 development team,
+or the maintainers of the compatibility layers and subtitle projects listed
+below.
+
+## Development Sources and Runtime Ecosystem
+
+- **Clancy / clancy-larp**  
+  <https://github.com/ka1qux/clancy-larp>  
+  GPL-3.0-or-later. Reference for the native `mods` layout, title image
+  discovery, and Xbox Series title behavior. Clancy's own `NOTICE` lists the
+  upstream compatibility projects it carries, including VIctory, LARP, VODKA,
+  XeSS, and others.
+
+- **VODKA**  
+  <https://github.com/skuza-oss/vodka>  
+  GPL-3.0-or-later. Runtime host compatibility target, native `mods` folder
+  behavior, and `larp-image-*` title module naming used by the speech hook.
+
+- **VIctory**  
+  <https://github.com/Marvisak/VIctory>  
+  GPL-3.0-or-later. Compatibility-layer work credited by Clancy and VODKA.
+
+- **LARP / LarpCity**  
+  <https://github.com/larpcity/larp>  
+  <https://github.com/gamingwithhomie/larp>  
+  GPL-3.0-or-later. Compatibility-layer design and title-image conventions
+  credited by Clancy and VODKA.
+
+- **GTA6Subtitles (AIGitSubs)**  
+  <https://github.com/Eerrly/GTA6Subtitles>  
+  GameSub / VASR resource manifest formats, compact subtitle workflow, and
+  the installed subtitle ecosystem this mod interoperates with. No source
+  code, binaries, subtitle databases, fingerprints, or game data from
+  GTA6Subtitles are bundled in this repository.
+
+- **Veyra-LocalizationPlus**  
+  <https://github.com/liusihang/Veyra-LocalizationPlus>  
+  External Radio, Music, NPC, and Police subtitle/fingerprint databases.
+  Users obtain these packages separately from the upstream release pages.
+  No subtitle or fingerprint data is redistributed here.
+
+- **audfprint**  
+  <https://github.com/dpwe/audfprint>  
+  Landmark-based audio fingerprinting reference cited by GTA6Subtitles. The
+  native matcher in this repository is an independent C++ implementation.
+
+- **GtaSub**  
+  <https://github.com/k1447266100-alt/GtaSub>  
+  Windows engine integration reference cited by GTA6Subtitles.
+
+- **Microsoft ApplicationLoopback sample**  
+  <https://github.com/microsoft/Windows-classic-samples>  
+  MIT License. Reference for WASAPI process-loopback activation APIs.
+
+- **Apple Design Skill**  
+  <https://github.com/dickwu/apple-design-skill>  
+  MIT License. Design guidance consulted for the settings UI refactor. No
+  code, CSS, or assets from that repository are bundled.
+
+## Bundled Third-Party Components
+
+- **MinHook** — Copyright (C) 2009-2017 Tsuda Kageyu.  
+  BSD 2-Clause License. See `third_party/minhook/LICENSE.txt`.
+
+- **miniz** — Copyright (C) 2013-2014 RAD Game Tools and Valve Software,
+  Copyright (C) 2010-2014 Rich Geldreich and Tenacious Software LLC.  
+  MIT License. See `third_party/miniz/LICENSE`.
+
+- **nlohmann/json** — Copyright (C) 2013-2023 Niels Lohmann.  
+  MIT License. See `third_party/nlohmann/LICENSE.MIT`.
+
+## Platform Components
+
+The build uses Windows SDK system components including `winsqlite3`, Windows
+COM/WASAPI, DirectWrite-free GDI+, User32, and standard Windows libraries.
+These components are supplied by the operating system and SDK, not bundled by
+this repository.
+
+## Not Bundled
+
+This repository and its release archives do not contain:
+
+- GTA 6 game executables, assets, audio, scripts, saves, or localization data;
+- Clancy, VODKA, VIctory, LARP, GameSub, or Python runtimes;
+- LocalizationPlus subtitle databases, compact postings, or fingerprint data;
+- any generated event map or player-specific configuration.
+
+Users must supply their own legally obtained game files, compatibility-layer
+installation, and subtitle packages, and follow the respective licenses and
+terms of those projects.
+
+## GPL Compliance
+
+When distributing compiled binaries, distribute the corresponding source for
+the same build and include the GPL license text. Third-party components
+remain under their respective licenses. Source releases are available from
+the repository's tagged GitHub releases.

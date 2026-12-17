@@ -1,0 +1,7 @@
+* text=auto eol=lf
+
+*.asi binary
+*.dll binary
+*.exe binary
+*.png binary
+*.zip binary
