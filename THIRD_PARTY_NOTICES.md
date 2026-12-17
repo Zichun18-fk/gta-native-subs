@@ -45,6 +45,13 @@ below.
   Users obtain these packages separately from the upstream release pages.
   No subtitle or fingerprint data is redistributed here.
 
+- **Veyra-NRVideo / GameSub resource package**
+  <https://github.com/Likely7/Veyra-NRVideo/releases>
+  External GameSub resource package used for Radio, Music, NPC, and Police
+  subtitle libraries. Users obtain compatible versions separately from the
+  upstream release page. No package files, subtitle databases,
+  fingerprints, or game data are redistributed here.
+
 - **audfprint**  
   <https://github.com/dpwe/audfprint>  
   Landmark-based audio fingerprinting reference cited by GTA6Subtitles. The

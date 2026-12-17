@@ -1,10 +1,15 @@
-# GTA Native Subs
+# GTA 原生字幕 · GTA Native Subs
 
 面向 GTA 6 Xbox `1.0.2.1`、Clancy 与 VODKA 的原生 C++ 字幕 mod。它把游戏正在播放的电台、音乐、路人对话和警用电台资源直接映射到字幕时间轴，运行时不做语音识别，也不需要联网。
+
+**简体中文文档 · 原生 C++ · 零运行时 ASR · 三分区电影字幕 · 一键安装 · GPL-3.0 开源**
+
+[立即下载](https://github.com/Zichun18-fk/gta-native-subs/releases/latest) · [一键安装教程](#一键安装) · [实机截图](#实机截图) · [安装第三方字幕数据](#安装第三方字幕数据)
 
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/Zichun18-fk/gta-native-subs)](https://github.com/Zichun18-fk/gta-native-subs/releases/latest)
 [![Repository](https://img.shields.io/badge/GitHub-Zichun18--fk%2Fgta--native--subs-181717)](https://github.com/Zichun18-fk/gta-native-subs)
+[![Docs: 简体中文](https://img.shields.io/badge/docs-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-EA4335)](README.md)
 
 ## 实机截图
 
@@ -62,7 +67,7 @@ Police 使用紧凑候选、DCT 模板恢复、Butterworth 滤波和归一化波
 - Windows 10 2004 或更高版本，x64
 - 受支持的游戏版本：Xbox/GDK `1.0.2.1`
 - Clancy 或 VODKA，以及可用的 `mods` 目录
-- 第三方 GTA6Subtitles / GameSub 数据栈，以及你按需准备的 Radio、Music、NPC、Police 字幕库
+- 第三方 GTA6Subtitles / GameSub 数据栈，以及按需从 [GameSub 资源包](https://github.com/Likely7/Veyra-NRVideo/releases) 获取的 Radio、Music、NPC、Police 字幕库
 - 自行合法获取的游戏本体与音频资源
 - 仅为运行核心功能时不需要 Python；生成地图或下载字体时需要 Python
 
@@ -111,7 +116,13 @@ D:\GTA6_xbox\Clancy-1.9.3\mods
 
 ## 安装第三方字幕数据
 
-本项目的 Release **不附带** GTA6Subtitles、GameSub、Veyra/LocalizationPlus 数据库、音频指纹、地图数据库或游戏资源。请先从对应上游项目安装你需要的字幕库，例如 Radio、Music、NPC 和可选的 Police。
+本项目的 Release **不附带** GTA6Subtitles、GameSub、字幕数据库、音频指纹、地图数据库或游戏资源。所需的字幕库请从对应的上游发布页单独获取：
+
+### 推荐字幕包
+
+- **[GameSub 资源包](https://github.com/Likely7/Veyra-NRVideo/releases)**：从 Releases 页面下载适合当前 GTA6Subtitles / GameSub 版本的资源包，再按发布说明安装 Radio、Music、NPC 与可选的 Police 字幕库。
+
+请确认字幕包与当前 GTA6Subtitles / GameSub 版本兼容。只安装实际使用的库即可，不需要 Police 库时可以不准备它。
 
 安装完成后，确认下面文件存在且对应来源已启用：
 
@@ -126,7 +137,7 @@ D:\GTA6_xbox\Clancy-1.9.3\mods
 "engineRoot": "D:\\GTA6_xbox\\GTA6Subtitles-0.3.0"
 ```
 
-安装完第三方字幕库后，按该项目的说明关闭程序并完成字幕导入。只安装你实际使用的库即可，不需要 Police 库时可以不准备它。
+安装完字幕包后，按 GTA6Subtitles 的说明关闭程序并完成字幕导入。
 
 ## 安装 OPPO Sans
 
@@ -329,6 +340,6 @@ python .\tools\validate_install.py
 
 本项目采用 [GNU GPL-3.0-or-later](LICENSE)。
 
-开发来源、参考项目、第三方许可和未随包分发的内容详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，包括 Clancy/LarpCity、VODKA、VIctory、LARP、GTA6Subtitles/GameSub、Veyra-LocalizationPlus、audfprint、Microsoft ApplicationLoopback 示例、ViceSub 原生资源结构研究、Apple Design Skill、MinHook、miniz 与 nlohmann/json。
+开发来源、参考项目、第三方许可和未随包分发的内容详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，包括 Clancy/LarpCity、VODKA、VIctory、LARP、GTA6Subtitles/GameSub、[GameSub 资源包（Veyra-NRVideo）](https://github.com/Likely7/Veyra-NRVideo/releases)、Veyra-LocalizationPlus、audfprint、Microsoft ApplicationLoopback 示例、ViceSub 原生资源结构研究、Apple Design Skill、MinHook、miniz 与 nlohmann/json。
 
 本项目与 Rockstar Games、Take-Two Interactive 及上述兼容层、字幕库项目不存在隶属或官方背书关系。请自行合法获取游戏和第三方数据，并遵守各自许可。
