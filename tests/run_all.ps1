@@ -1,6 +1,10 @@
+param(
+    [string]$EngineRoot = 'D:\GTA6_xbox\GTA6Subtitles-0.3.0'
+)
+
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$engineRoot = 'D:\GTA6_xbox\GTA6Subtitles-0.3.0'
+$engineRoot = $EngineRoot
 $gamesubApp = Join-Path $engineRoot 'GameSub\app'
 $compatDll = Join-Path $gamesubApp 'gamesub\gamesub_compat.dll'
 $python = Join-Path $engineRoot 'GameSub\runtime\python.exe'

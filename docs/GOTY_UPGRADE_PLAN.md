@@ -176,6 +176,10 @@ Status: 1.3.0 three-zone visual refactor completed and live-validated
 - [x] Redesign settings preview for all three zones and replace obsolete
       alignment controls with side-column and dialogue-height sliders.
 - [x] Publish 1.3.0 demo, settings, and live Vodka screenshots.
+- [x] Upgrade the installed native subtitle engine to
+      Veyra-LocalizationPlus v2.2.5.9 (commit `297171f6d3`), validate the
+      new compatibility DLL and four libraries, regenerate Wave/Event maps,
+      and confirm live Music, Police, and NPC locks in Vodka.
 - [ ] Add active-caption diagnostics line to the status pane.
 - [ ] Validate 1920x1080, 2560x1440, ultrawide, and 125/150% DPI.
 - [ ] Soak-test long sessions for GDI resource stability and frame impact.

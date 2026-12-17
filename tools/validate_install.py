@@ -1,4 +1,4 @@
-"""Validate a GTA6Subtitles installation before testing gtasubs.asi."""
+"""Validate a Veyra-LocalizationPlus or GTA6Subtitles GameSub engine."""
 from __future__ import annotations
 
 import json
@@ -13,10 +13,11 @@ def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_ROOT
     engine = root / "GameSub"
     manifest = engine / "resources.json"
+    native_compat = engine / "app" / "gamesub" / "gamesub_compat.dll"
     bridge = root / "Bridge" / "worker.py"
     python = engine / "runtime" / "python.exe"
 
-    required = [manifest, bridge, python, engine / "app"]
+    required = [manifest, native_compat, engine / "app"]
     missing = [str(path) for path in required if not path.exists()]
     if missing:
         print("Missing files:", file=sys.stderr)
@@ -32,27 +33,43 @@ def main() -> int:
 
     installed: list[str] = []
     problems: list[str] = []
+    if bridge.is_file() and not python.is_file():
+        problems.append(f"Python fallback bridge requires {python}")
+
     for row in rows:
         resource_id = row.get("id", "<unknown>")
         enabled = bool(row.get("enabled"))
-        checked = 0
-        for key in ("database", "config", "index", "templates", "spectral_templates"):
+        declared: list[str] = []
+        for key in (
+            "database",
+            "config",
+            "index",
+            "track_index",
+            "templates",
+            "spectral_templates",
+            "conversations",
+            "police_metadata",
+            "police_reset_audio",
+        ):
             relative = row.get(key)
             if isinstance(relative, str):
-                checked += 1
+                declared.append(relative)
                 if not (engine / relative).is_file():
                     problems.append(f"{resource_id}: missing {relative}")
         subtitles = row.get("subtitles")
         if isinstance(subtitles, dict):
             relative = subtitles.get("zh-Hans") or subtitles.get("default")
             if isinstance(relative, str):
-                checked += 1
+                declared.append(relative)
                 if not (engine / relative).is_file():
                     problems.append(f"{resource_id}: missing {relative}")
-        if checked and enabled:
+        if declared and enabled:
             installed.append(resource_id)
 
     print(f"Engine: {root}")
+    print(f"Native compat: {native_compat}")
+    if not bridge.is_file():
+        print("Fallback bridge: not required (native path available)")
     print("Ready:", ", ".join(installed) if installed else "<none>")
     if problems:
         print("Problems:", file=sys.stderr)

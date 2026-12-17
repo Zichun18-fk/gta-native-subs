@@ -31,7 +31,7 @@ Windows 设置页与实时三分区预览：
 
 ## 项目特色
 
-- **Veyra-LocalizationPlus 字幕库引擎**：复用其 GameSub 资源清单、compact/police_unified 指纹库与 SQLite 字幕数据格式；Windows 侧由 GTA6Subtitles 桥接层和原生 C++ matcher 直接消费。
+- **Veyra-LocalizationPlus 字幕库引擎**：已使用 `v2.2.5.9`（提交 `297171f6d3`）完成四库原生与实机验证；复用其 GameSub 资源清单、compact/police_unified 指纹库与 SQLite 字幕数据格式，Windows 侧由 GTA6Subtitles 桥接层和原生 C++ matcher 直接消费。
 - **原生 ASI 插件**：`gtasubs.asi` 由 Clancy 或 VODKA 的原生 `mods` 加载器加载，不是 Python 子进程外壳，也不会残留独立字幕窗口。
 - **资源事件优先，音频哈希兜底**：优先读取游戏活跃波槽、资源 ID、真实播放游标和 `wave-map.sqlite`，没有可靠资源命中时再使用原生 C++ 音频指纹匹配。
 - **运行时零 ASR**：不需要麦克风、不调用在线语音识别服务，也不需要把环境中的微信、浏览器或系统提示音纳入识别。
@@ -71,7 +71,7 @@ Police 使用紧凑候选、DCT 模板恢复、Butterworth 滤波和归一化波
 - Windows 10 2004 或更高版本，x64
 - 受支持的游戏版本：Xbox/GDK `1.0.2.1`
 - Clancy 或 VODKA，以及可用的 `mods` 目录
-- [Veyra-LocalizationPlus](https://github.com/liusihang/Veyra-LocalizationPlus) 字幕库引擎上游，以及按需从 [其 Releases](https://github.com/liusihang/Veyra-LocalizationPlus/releases) 获取的 Radio、Music、NPC、Police 字幕库
+- [Veyra-LocalizationPlus](https://github.com/liusihang/Veyra-LocalizationPlus) 字幕库引擎上游；推荐并已验证 [v2.2.5.9 全功能版](https://github.com/liusihang/Veyra-LocalizationPlus/releases/tag/v2.2.5.9)，其中内置 2026.12.7 Radio、Music、NPC、Police 四套库
 - GTA6Subtitles / GameSub Windows 桥接与兼容库
 - 自行合法获取的游戏本体与音频资源
 - 仅为运行核心功能时不需要 Python；生成地图或下载字体时需要 Python
@@ -83,8 +83,8 @@ Police 使用紧凑候选、DCT 模板恢复、Butterworth 滤波和归一化波
 3. 在 PowerShell 中校验压缩包：
 
 ```powershell
-Get-FileHash -LiteralPath .\gtasubs-native-subs-1.3.1-win64.zip -Algorithm SHA256
-Get-Content -LiteralPath .\gtasubs-native-subs-1.3.1-win64.zip.sha256
+Get-FileHash -LiteralPath .\gtasubs-native-subs-1.3.2-win64.zip -Algorithm SHA256
+Get-Content -LiteralPath .\gtasubs-native-subs-1.3.2-win64.zip.sha256
 ```
 
 4. 将完整 ZIP 解压到可写目录，双击根目录的 `Install-GTANativeSubs.cmd`。
@@ -123,11 +123,15 @@ D:\GTA6_xbox\Clancy-1.9.3\mods
 
 本项目的字幕库引擎来自 **[Veyra-LocalizationPlus](https://github.com/liusihang/Veyra-LocalizationPlus)**。`gtasubs.asi` 的原生路径直接读取其 GameSub 资源清单、compact/police_unified 指纹库和 SQLite 字幕；Windows 上通常由 GTA6Subtitles 0.3.0+ 提供对应的 `GameSub`、兼容 DLL 与可选 Python 桥接。
 
+当前已验证引擎版本为 **v2.2.5.9**：从 [v2.2.5.9 Release](https://github.com/liusihang/Veyra-LocalizationPlus/releases/tag/v2.2.5.9) 下载与显卡对应的三卷全功能 ZIP，校验分卷 SHA256，合并并核对完整 ZIP SHA256 后解压；只把解压目录作为 `engineRoot` 即可，插件原生路径不需要启动 Veyra 播放器。
+
 本项目的 Release **不附带** Veyra-LocalizationPlus、GTA6Subtitles、GameSub、字幕数据库、音频指纹、地图数据库或游戏资源。所需的引擎文件与字幕库请从上游发布页单独获取：
 
 ### 推荐字幕库来源
 
 - **[Veyra-LocalizationPlus Releases](https://github.com/liusihang/Veyra-LocalizationPlus/releases)**：从发布页下载适合当前 GTA6Subtitles / GameSub 版本的字幕库，再按发布说明安装 Radio、Music、NPC 与可选的 Police 字幕。
+
+`v2.2.5.9` 全功能包已经包含兼容的引擎和四套库；替换引擎后必须重新生成本项目的 `wave-map.sqlite` 与 `event-map.sqlite`。
 
 请确认字幕包与当前 GTA6Subtitles / GameSub 版本兼容。只安装实际使用的库即可，不需要 Police 库时可以不准备它。
 
@@ -331,11 +335,14 @@ build\dist\gtasubs.pdb
 # 原生指纹、匹配器、DCT 模板、波形校验、Police 端到端回归
 .\tests\run_all.ps1
 
+# 直接针对已安装的 Veyra-LocalizationPlus 引擎运行完整回归
+.\tests\run_all.ps1 -EngineRoot 'D:\GTA6_xbox\Veyra-LocalizationPlus-2.2.5.9'
+
 # 三分区窗口、快捷键、设置交互、保存持久化与 UI 截图
 .\tools\verify_ui.ps1
 
 # 检查第三方字幕安装是否完整
-python .\tools\validate_install.py
+python .\tools\validate_install.py 'D:\GTA6_xbox\Veyra-LocalizationPlus-2.2.5.9'
 ```
 
 ## 发布

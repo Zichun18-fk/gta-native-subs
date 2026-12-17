@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.3.2] - 2026-12-17
+
+### Changed
+
+- Automatic engine discovery now scans each ancestor directory for versioned
+  `Veyra-LocalizationPlus*` and `GTA6Subtitles*` installations, so a default
+  config finds sibling folders such as `Veyra-LocalizationPlus-2.2.5.9`.
+- Extended `tools/validate_install.py` to validate native
+  Veyra-LocalizationPlus GameSub engines without requiring GTA6Subtitles'
+  optional Python bridge.
+- Added an `-EngineRoot` parameter to `tests/run_all.ps1` so the complete
+  native regression suite can run directly against an installed
+  Veyra-LocalizationPlus release.
+
+### Verified
+
+- Upgraded the installed subtitle engine to Veyra-LocalizationPlus v2.2.5.9
+  (commit `297171f6d3`, AMD full Windows x64 package).
+- Verified all six official archive hashes before extraction.
+- Passed the complete native compatibility suite against the new
+  `gamesub_compat.dll` and Python 3.12.10 runtime.
+- Regenerated `wave-map.sqlite` (1,155,961 mappings, 1,944 more Police
+  mappings) and `event-map.sqlite` (40,459 tracks).
+- Live Vodka validation loaded `gamesub_compat.dll` from the new engine root
+  and produced Music, Police, and NPC wave locks and overlay captions.
+
 ## [1.3.1] - 2026-12-17
 
 ### Changed

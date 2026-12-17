@@ -235,25 +235,22 @@ bool ResolveEngineRoot(const std::filesystem::path& moduleDirectory, Config& con
         candidates.push_back(current / "Veyra-LocalizationPlus");
         candidates.push_back(current / "GTA6Subtitles-0.3.0");
         candidates.push_back(current);
+        fsError.clear();
+        if (std::filesystem::is_directory(current, fsError)) {
+            for (const auto& entry :
+                 std::filesystem::directory_iterator(current, fsError)) {
+                if (!entry.is_directory(fsError)) {
+                    continue;
+                }
+                const std::wstring name = entry.path().filename().wstring();
+                if (name.rfind(L"Veyra-LocalizationPlus", 0) == 0 ||
+                    name.rfind(L"GTA6Subtitles", 0) == 0) {
+                    candidates.push_back(entry.path());
+                }
+            }
+        }
         if (current == current.root_path()) {
             break;
-        }
-    }
-
-    std::filesystem::path root = moduleDirectory;
-    for (int i = 0; i < 3 && !root.empty(); ++i) {
-        root = root.parent_path();
-    }
-    if (!root.empty() && std::filesystem::is_directory(root, fsError)) {
-        for (const auto& entry : std::filesystem::directory_iterator(root, fsError)) {
-            if (!entry.is_directory(fsError)) {
-                continue;
-            }
-            const std::wstring name = entry.path().filename().wstring();
-            if (name.rfind(L"Veyra-LocalizationPlus", 0) == 0 ||
-                name.rfind(L"GTA6Subtitles", 0) == 0) {
-                candidates.push_back(entry.path());
-            }
         }
     }
 
